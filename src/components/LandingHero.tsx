@@ -136,23 +136,36 @@ export function LandingHero() {
               </div>
 
               {/* Terminal Logs */}
-              <div className="space-y-1 text-[11px] select-none">
-                <p className="text-zinc-500">[18:34:01] INFO  Probe engine initialized (threads: 4)</p>
-                <p className="text-zinc-400">
-                  <span className="text-zinc-500">[18:34:05]</span> <span className="text-emerald-400">PASS</span> https://api.watchdog.co.kr/auth <span className="text-zinc-500">200 OK (8.2ms)</span>
-                </p>
-                <p className="text-zinc-400">
-                  <span className="text-zinc-500">[18:34:10]</span> <span className="text-emerald-400">PASS</span> https://pay.watchdog.co.kr/v1/health <span className="text-zinc-500">200 OK (14.1ms)</span>
-                </p>
-                <p className="text-rose-400 font-semibold bg-rose-950/40 px-1 py-0.5 rounded border border-rose-800/50">
-                  <span className="text-rose-500">[18:34:15]</span> FAIL https://db.internal.watchdog/check 502 Bad Gateway
-                </p>
-                <p className="text-amber-300">
-                  <span className="text-zinc-500">[18:34:16]</span> WARN Triggering KakaoTalk webhook (latency: 180ms)...
-                </p>
-                <p className="text-emerald-400">
-                  <span className="text-zinc-500">[18:34:17]</span> SENT KakaoTalk AlertTalk delivered to 3 engineers.
-                </p>
+              <div className="space-y-1 text-[11px] select-none font-mono">
+                <div className="text-zinc-500">[18:34:01] INFO Probe engine initialized (threads: 4)</div>
+                <div className="text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-zinc-500">[18:34:05]</span>
+                  <span className="text-emerald-400 font-bold">PASS</span>
+                  <span>https://api.watchdog.co.kr/auth</span>
+                  <span className="text-zinc-500">200 OK (8.2ms)</span>
+                </div>
+                <div className="text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-zinc-500">[18:34:10]</span>
+                  <span className="text-emerald-400 font-bold">PASS</span>
+                  <span>https://pay.watchdog.co.kr/v1/health</span>
+                  <span className="text-zinc-500">200 OK (14.1ms)</span>
+                </div>
+                <div className="text-rose-400 font-semibold bg-rose-950/40 px-1.5 py-0.5 rounded border border-rose-800/50 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-rose-500">[18:34:15]</span>
+                  <span>FAIL</span>
+                  <span>https://db.internal.watchdog/check</span>
+                  <span className="text-rose-300 font-bold">502 Bad Gateway</span>
+                </div>
+                <div className="text-amber-300 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-zinc-500">[18:34:16]</span>
+                  <span className="font-bold text-amber-400">WARN</span>
+                  <span>Triggering KakaoTalk webhook (latency: 180ms)...</span>
+                </div>
+                <div className="text-emerald-400 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-zinc-500">[18:34:17]</span>
+                  <span className="font-bold text-emerald-400">SENT</span>
+                  <span>KakaoTalk AlertTalk delivered to 3 engineers.</span>
+                </div>
               </div>
             </div>
 
