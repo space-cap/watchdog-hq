@@ -1,329 +1,221 @@
 @import "tailwindcss";
 
 /* -------------------------------------------------------------
- * Bulletproof Theme Styles (Light Default & Dark Support)
- * Overrides OS prefers-color-scheme to respect user choice 100%
+ * Ultra-Refined Engineering Theme (Inspired by Linear / BetterStack)
+ * Strict Monochromatic Base with Precision Accent Colors
  * ------------------------------------------------------------- */
 
-/* Default Light Theme */
-:root, html[data-theme="light"] {
-  --bg-primary: #f1f5f9;
-  --text-main: #0f172a;
-  --text-sub: #334155;
-  --text-muted: #64748b;
-  --card-bg: #ffffff;
-  --card-border: #cbd5e1;
-  --card-shadow: 0 2px 8px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.04);
-  --badge-bg: #f1f5f9;
-  --badge-text: #0f172a;
-  --aurora-1: rgba(14, 165, 233, 0.10);
-  --aurora-2: rgba(99, 102, 241, 0.07);
-  --header-bg: rgba(241, 245, 249, 0.85);
-  --header-border: rgba(203, 213, 225, 0.8);
+/* Dark Theme (Default) */
+:root, html[data-theme="dark"] {
+  --bg-app: #09090b;
+  --bg-surface: #121215;
+  --bg-surface-elevated: #18181b;
+  --bg-muted: #27272a;
+  
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-highlight: rgba(255, 255, 255, 0.25);
+  
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+  
+  --accent-emerald: #10b981;
+  --accent-rose: #f43f5e;
+  --accent-amber: #f59e0b;
+  --accent-cyan: #06b6d4;
+  --accent-kakao: #fee500;
+  
+  --header-bg: rgba(9, 9, 11, 0.85);
+  --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+  --glow-subtle: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
 }
 
-/* Dark Theme */
-html[data-theme="dark"] {
-  --bg-primary: #02040a;
-  --text-main: #f8fafc;
-  --text-sub: #cbd5e1;
-  --text-muted: #94a3b8;
-  --card-bg: rgba(15, 23, 42, 0.8);
-  --card-border: rgba(255, 255, 255, 0.08);
-  --card-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --badge-bg: #1e293b;
-  --badge-text: #f8fafc;
-  --aurora-1: rgba(6, 182, 212, 0.18);
-  --aurora-2: rgba(244, 63, 94, 0.13);
-  --header-bg: rgba(2, 4, 10, 0.8);
-  --header-border: rgba(255, 255, 255, 0.06);
+/* Light Theme */
+html[data-theme="light"] {
+  --bg-app: #fcfcfd;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f4f4f5;
+  --bg-muted: #e4e4e7;
+  
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --border-highlight: #a1a1aa;
+  
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-tertiary: #71717a;
+  
+  --accent-emerald: #059669;
+  --accent-rose: #e11d48;
+  --accent-amber: #d97706;
+  --accent-cyan: #0891b2;
+  --accent-kakao: #facc15;
+  
+  --header-bg: rgba(252, 252, 253, 0.85);
+  --card-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 2px 8px -2px rgba(0, 0, 0, 0.05);
+  --glow-subtle: radial-gradient(circle at 50% 0%, rgba(5, 150, 105, 0.04) 0%, transparent 70%);
 }
 
 body {
-  background-color: var(--bg-primary);
-  color: var(--text-main);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
   min-height: 100vh;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Heading Font */
+/* Technical Font Rules */
 h1, h2, h3, h4, .font-heading {
   font-family: var(--font-outfit), var(--font-inter), sans-serif;
+  letter-spacing: -0.025em;
 }
 
-/* -----------------------------------------------------------
- * Theme Utilities — @layer prevents specificity wars
- * ----------------------------------------------------------- */
-@layer utilities {
-  .theme-text-main {
-    color: var(--text-main);
-  }
-  .theme-text-sub {
-    color: var(--text-sub);
-  }
-  .theme-text-muted {
-    color: var(--text-muted);
-  }
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  letter-spacing: -0.02em;
 }
 
-/* -----------------------------------------------------------
- * Card Component
- * ----------------------------------------------------------- */
-.theme-card {
-  background-color: var(--card-bg);
-  border-color: var(--card-border);
+/* Subtle Technical Grid Background */
+.tech-grid-bg {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse at center top, black 40%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at center top, black 40%, transparent 80%);
+}
+
+/* Precision Instrument Card */
+.instrument-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
   box-shadow: var(--card-shadow);
-  border-radius: 16px;
-  border-width: 1px;
-  border-style: solid;
-  will-change: transform;
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-              border-color 0.25s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.theme-card:hover {
-  transform: translateY(-3px);
+.instrument-card:hover {
+  border-color: var(--border-strong);
 }
 
-html[data-theme="dark"] .theme-card:hover {
-  border-color: rgba(6, 182, 212, 0.2);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 16px rgba(6, 182, 212, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+/* Precision Action Button */
+.btn-primary {
+  background-color: var(--text-primary);
+  color: var(--bg-app);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
-/* -----------------------------------------------------------
- * Sticky Header
- * ----------------------------------------------------------- */
-.site-header {
+.btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-surface-elevated);
+  border-color: var(--border-strong);
+}
+
+/* Sticky Precision Nav */
+.precision-nav {
   position: sticky;
   top: 0;
   z-index: 50;
   background: var(--header-bg);
-  border-bottom: 1px solid var(--header-border);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
 }
 
-/* -----------------------------------------------------------
- * Underline Tab Nav
- * ----------------------------------------------------------- */
-.tab-nav-item {
-  position: relative;
-  padding: 0.625rem 1rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  transition: color 0.2s ease;
-  white-space: nowrap;
-}
-
-.tab-nav-item::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, #0891b2, #3b82f6);
-  border-radius: 2px 2px 0 0;
-  transform: scaleX(0);
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.tab-nav-item:hover {
-  color: var(--text-main);
-}
-
-.tab-nav-item.active {
-  color: var(--text-main);
-}
-
-.tab-nav-item.active::after {
-  transform: scaleX(1);
-}
-
-/* -----------------------------------------------------------
- * Aurora Background Blobs
- * ----------------------------------------------------------- */
-.aurora-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-.aurora-blob-1 {
-  position: absolute;
-  top: -150px;
-  left: -150px;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, var(--aurora-1) 0%, rgba(0, 0, 0, 0) 70%);
-  filter: blur(90px);
-  border-radius: 50%;
-  animation: aurora-drift-1 20s ease-in-out infinite alternate;
-}
-
-.aurora-blob-2 {
-  position: absolute;
-  bottom: -150px;
-  right: -150px;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, var(--aurora-2) 0%, rgba(0, 0, 0, 0) 70%);
-  filter: blur(100px);
-  border-radius: 50%;
-  animation: aurora-drift-2 25s ease-in-out infinite alternate;
-}
-
-@keyframes aurora-drift-1 {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(60px, 40px) scale(1.1); }
-  100% { transform: translate(20px, 80px) scale(0.95); }
-}
-
-@keyframes aurora-drift-2 {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(-50px, -30px) scale(1.08); }
-  100% { transform: translate(-80px, 20px) scale(1.05); }
-}
-
-/* -----------------------------------------------------------
- * Subtle Badge Float (replaces animate-bounce)
- * ----------------------------------------------------------- */
-@keyframes float-badge {
-  0%, 100% { transform: translateY(0); }
-  50%       { transform: translateY(-4px); }
-}
-
-.badge-float {
-  animation: float-badge 3s ease-in-out infinite;
-}
-
-/* -----------------------------------------------------------
- * Fade-in (one-shot)
- * ----------------------------------------------------------- */
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-/* -----------------------------------------------------------
- * Status Badge Pulse Ring
- * ----------------------------------------------------------- */
-.badge-dot-pulse {
-  width: 8px;
-  height: 8px;
+/* Technical Status Beacon */
+.beacon-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   position: relative;
 }
 
-.badge-dot-online {
-  background-color: #059669;
-  box-shadow: 0 0 8px rgba(5, 150, 105, 0.4);
+.beacon-online {
+  background-color: var(--accent-emerald);
 }
 
-.badge-dot-online::after {
+.beacon-online::after {
   content: '';
   position: absolute;
-  top: -2px;
-  left: -2px;
+  top: -3px;
+  left: -3px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background-color: #059669;
-  opacity: 0.6;
-  animation: pulse-ring 2s infinite ease-out;
+  background-color: var(--accent-emerald);
+  opacity: 0.4;
+  animation: beacon-pulse 2.5s infinite ease-out;
 }
 
-.badge-dot-offline {
-  background-color: #dc2626;
-  box-shadow: 0 0 8px rgba(220, 38, 38, 0.4);
-}
-
-.badge-dot-offline::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: #dc2626;
-  opacity: 0.6;
-  animation: pulse-ring 1.5s infinite ease-out;
-}
-
-@keyframes pulse-ring {
-  0%   { transform: scale(0.8); opacity: 0.8; }
+@keyframes beacon-pulse {
+  0% { transform: scale(0.6); opacity: 0.8; }
   100% { transform: scale(2.2); opacity: 0; }
 }
 
-/* -----------------------------------------------------------
- * History Dots (Bar Chart Style)
- * ----------------------------------------------------------- */
-.history-dot {
-  width: 8px;
-  height: 16px;
-  border-radius: 3px;
-  background: #cbd5e1;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+/* Technical Latency Micro-Bar */
+.micro-bar {
+  width: 3px;
+  border-radius: 1px;
+  background-color: var(--border-strong);
+  transition: height 0.2s ease, background-color 0.2s ease;
 }
 
-html[data-theme="dark"] .history-dot {
-  background: rgba(148, 163, 184, 0.2);
+.micro-bar.success {
+  background-color: var(--accent-emerald);
 }
 
-.history-dot:hover {
-  transform: scaleY(1.25);
+.micro-bar.failure {
+  background-color: var(--accent-rose);
 }
 
-.history-dot.success {
-  background: #059669;
-  box-shadow: 0 0 5px rgba(5, 150, 105, 0.35);
+/* Terminal Scanline Glow */
+.terminal-window {
+  background-color: #0b0b0e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.history-dot.fail {
-  background: #dc2626;
-  box-shadow: 0 0 5px rgba(220, 38, 38, 0.35);
-}
-
-/* -----------------------------------------------------------
- * Modal Animation
- * ----------------------------------------------------------- */
-@keyframes slide-up-fade {
-  from { opacity: 0; transform: translateY(20px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.modal-enter {
-  animation: slide-up-fade 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-/* -----------------------------------------------------------
- * Custom Scrollbar
- * ----------------------------------------------------------- */
+/* Minimal Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-html[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--border-strong);
+  border-radius: 2px;
 }

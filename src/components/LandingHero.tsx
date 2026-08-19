@@ -1,331 +1,483 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { MessageSquare, Globe, ShieldCheck, Zap, CheckCircle2, XCircle } from 'lucide-react';
+import {
+  Terminal,
+  Check,
+  Copy,
+  Zap,
+  ArrowRight,
+  ShieldCheck,
+  Server,
+  MessageSquare,
+  Activity,
+  Globe,
+  Bell,
+  Cpu,
+  CheckCircle2,
+  AlertOctagon,
+  Clock
+} from 'lucide-react';
 
 export function LandingHero() {
+  const [copied, setCopied] = useState(false);
+  const installCmd = 'curl -fsSL https://get.watchdog.co.kr/agent.sh | sh';
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(installCmd);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
-    <div className="space-y-20 pb-20">
-      {/* ===================== 1. HERO SECTION ===================== */}
-      <section className="text-center pt-10 sm:pt-16 pb-4 max-w-4xl mx-auto space-y-6 animate-fade-in-up">
-        {/* Badge — subtle float, no bounce */}
-        <div
-          className="badge-float inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm border"
-          style={{
-            background: 'rgba(14, 165, 233, 0.08)',
-            color: 'var(--text-sub)',
-            borderColor: 'rgba(14, 165, 233, 0.2)',
-          }}
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" />
-          한국형 분산 가용성 관제 SaaS 플랫폼
-        </div>
-
-        <h1 className="font-heading text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight" style={{ color: 'var(--text-main)' }}>
-          장애 발생 시{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-blue-500">
-            3초 만에 알림톡
-          </span>{' '}
-          전송
-        </h1>
-
-        <p className="text-base sm:text-lg font-semibold max-w-2xl mx-auto leading-relaxed" style={{ color: 'var(--text-sub)' }}>
-          이력 차트보다 빠른 장애 알림이 핵심입니다. 전 세계 분산 Go 수집 노드로 API와 웹사이트를 실시간 감시하고,
-          장애 발생 시 카카오톡과 슬랙으로 즉시 알림을 받으세요.
-        </p>
-
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-          <Link
-            href="/register"
-            className="px-8 py-3.5 rounded-xl text-sm font-black text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 transition-all shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 hover:scale-[1.02]"
-          >
-            <Zap size={16} />
-            무료로 3초 만에 시작하기
-          </Link>
-          <Link
-            href="/login"
-            className="px-8 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 border transition-all hover:bg-slate-100 dark:hover:bg-white/5"
-            style={{ color: 'var(--text-main)', borderColor: 'var(--card-border)' }}
-          >
-            기존 계정 로그인
-          </Link>
-        </div>
-
-        {/* Trust indicators */}
-        <div className="pt-4 flex flex-wrap items-center justify-center gap-5 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-          <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            99.99% 가용성 보장
-          </span>
-          <span className="w-px h-3 bg-current opacity-30" />
-          <span>카카오 알림톡 &amp; 슬랙 100% 연동</span>
-          <span className="w-px h-3 bg-current opacity-30" />
-          <span>신용카드 없이 시작</span>
-        </div>
-      </section>
-
-      {/* ===================== 2. LIVE PREVIEW CARDS ===================== */}
-      <section className="max-w-5xl mx-auto">
-        <div className="text-center mb-8">
-          <p className="text-[11px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1">
-            LIVE PREVIEW
-          </p>
-          <h2 className="font-heading text-2xl font-black" style={{ color: 'var(--text-main)' }}>
-            전문가를 위해 설계된 실시간 Uptime 카드
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Sample Online Card */}
-          <div className="theme-card p-6">
-            <div className="flex items-start justify-between mb-4">
-              <div className="min-w-0">
-                <h3 className="font-heading text-base font-black truncate" style={{ color: 'var(--text-main)' }}>
-                  결제 게이트웨이 API
-                </h3>
-                <span className="text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 truncate block">
-                  https://api.payment.watchdog.co.kr/health
-                </span>
-              </div>
-              <span className="ml-3 shrink-0 px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                ONLINE
-              </span>
+    <div className="space-y-24 sm:space-y-32 pb-24">
+      {/* ============================================================
+          1. HERO SECTION (Editorial Left-Aligned + Live Terminal Mockup)
+      ============================================================ */}
+      <section className="pt-6 sm:pt-14 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          
+          {/* Left Column: Value Proposition */}
+          <div className="lg:col-span-7 space-y-6 text-left">
+            {/* System Status Pill */}
+            <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-md text-xs font-mono border"
+              style={{
+                backgroundColor: 'var(--bg-surface-elevated)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
+              }}>
+              <span className="beacon-dot beacon-online" />
+              <span>PROBE CLUSTER: 3 NODES ACTIVE (ICN, NRT, FRA)</span>
             </div>
-            <div className="space-y-2 text-xs border-t pt-4" style={{ borderColor: 'var(--card-border)', color: 'var(--text-sub)' }}>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-1.5 font-semibold"><Zap size={12} /> 응답 속도</span>
-                <span className="font-mono font-black text-sm" style={{ color: 'var(--text-main)' }}>12ms</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="font-semibold">응답 코드</span>
-                <span className="font-mono font-black text-sm" style={{ color: 'var(--text-main)' }}>200 OK</span>
-              </div>
-              <div className="pt-2">
-                <p className="text-[11px] font-semibold mb-2" style={{ color: 'var(--text-muted)' }}>최근 10회 점검 이력</p>
-                <div className="flex gap-1.5">
-                  {Array.from({ length: 10 }).map((_, i) => (
-                    <div key={i} className="history-dot success" />
-                  ))}
+
+            {/* Main Headline */}
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1]"
+              style={{ color: 'var(--text-primary)' }}>
+              장애를 고객보다<br />
+              <span className="text-emerald-500 dark:text-emerald-400">3초 먼저</span> 감지합니다.
+            </h1>
+
+            {/* Subtext */}
+            <p className="text-sm sm:text-base leading-relaxed max-w-xl font-normal"
+              style={{ color: 'var(--text-secondary)' }}>
+              전 세계 분산 Go 노드가 밀리초 단위로 API와 웹 가용성을 검증합니다.
+              서버 다운 즉시 엔지니어의 스마트폰 카카오 알림톡과 슬랙으로 진단 로그를 전송합니다.
+            </p>
+
+            {/* CTA + CLI Install Box */}
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <Link
+                href="/register"
+                className="btn-primary py-3 px-5 text-sm font-semibold shadow-sm"
+              >
+                <span>무료로 관제 시작</span>
+                <ArrowRight size={15} />
+              </Link>
+
+              {/* One-click CLI command box */}
+              <div
+                onClick={handleCopy}
+                className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border font-mono text-xs cursor-pointer transition-all hover:border-zinc-500"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)'
+                }}
+                title="클릭하여 설치 명령어 복사"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <span className="text-emerald-500">$</span>
+                  <span className="truncate text-zinc-300 dark:text-zinc-300">{installCmd}</span>
                 </div>
+                <button
+                  type="button"
+                  className="shrink-0 p-1 rounded hover:bg-zinc-800 transition-colors"
+                  aria-label="명령어 복사"
+                >
+                  {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                </button>
+              </div>
+            </div>
+
+            {/* Engineering Highlights */}
+            <div className="pt-6 grid grid-cols-3 gap-4 border-t max-w-lg" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <div className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>&lt; 3.0s</div>
+                <div className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>카카오 알림 전파</div>
+              </div>
+              <div>
+                <div className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>8.2 MB</div>
+                <div className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>Go 싱글 바이너리</div>
+              </div>
+              <div>
+                <div className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>Zero-DB</div>
+                <div className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>토큰 기반 격리</div>
               </div>
             </div>
           </div>
 
-          {/* Sample Recovered Card */}
-          <div className="theme-card p-6">
-            <div className="flex items-start justify-between mb-4">
-              <div className="min-w-0">
-                <h3 className="font-heading text-base font-black truncate" style={{ color: 'var(--text-main)' }}>
-                  메인 쇼핑몰 프론트엔드
-                </h3>
-                <span className="text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 truncate block">
-                  https://store.watchdog.co.kr
+          {/* Right Column: Live Console + Real KakaoTalk Alert Overlay */}
+          <div className="lg:col-span-5 relative">
+            {/* Terminal Window */}
+            <div className="terminal-window p-4 sm:p-5 font-mono text-[11px] leading-relaxed text-zinc-300">
+              {/* Window Title Bar */}
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800/80">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                </div>
+                <span className="text-[10px] text-zinc-500 font-medium">watchdog-node-seoul-01 (Go v1.24)</span>
+                <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  ONLINE
                 </span>
               </div>
-              <span className="ml-3 shrink-0 px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                ONLINE
-              </span>
+
+              {/* Terminal Logs */}
+              <div className="space-y-1 text-[11px] select-none">
+                <p className="text-zinc-500">[18:34:01] INFO  Probe engine initialized (threads: 4)</p>
+                <p className="text-zinc-400">
+                  <span className="text-zinc-500">[18:34:05]</span> <span className="text-emerald-400">PASS</span> https://api.watchdog.co.kr/auth <span className="text-zinc-500">200 OK (8.2ms)</span>
+                </p>
+                <p className="text-zinc-400">
+                  <span className="text-zinc-500">[18:34:10]</span> <span className="text-emerald-400">PASS</span> https://pay.watchdog.co.kr/v1/health <span className="text-zinc-500">200 OK (14.1ms)</span>
+                </p>
+                <p className="text-rose-400 font-semibold bg-rose-950/40 px-1 py-0.5 rounded border border-rose-800/50">
+                  <span className="text-rose-500">[18:34:15]</span> FAIL https://db.internal.watchdog/check 502 Bad Gateway
+                </p>
+                <p className="text-amber-300">
+                  <span className="text-zinc-500">[18:34:16]</span> WARN Triggering KakaoTalk webhook (latency: 180ms)...
+                </p>
+                <p className="text-emerald-400">
+                  <span className="text-zinc-500">[18:34:17]</span> SENT KakaoTalk AlertTalk delivered to 3 engineers.
+                </p>
+              </div>
             </div>
-            <div className="space-y-2 text-xs border-t pt-4" style={{ borderColor: 'var(--card-border)', color: 'var(--text-sub)' }}>
-              <div className="flex justify-between items-center">
-                <span className="flex items-center gap-1.5 font-semibold"><Zap size={12} /> 응답 속도</span>
-                <span className="font-mono font-black text-sm" style={{ color: 'var(--text-main)' }}>45ms</span>
+
+            {/* KakaoTalk Real Alert Overlay Card */}
+            <div className="mt-4 sm:-mt-8 sm:ml-8 sm:w-[90%] instrument-card p-4 shadow-2xl border-l-4 border-l-amber-400 relative z-20">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-md bg-[#FEE500] text-black font-bold flex items-center justify-center text-[10px] shadow-sm">
+                    TALK
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                      [watchdog-hq] 서비스 장애 경보
+                    </h4>
+                    <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>카카오 알림톡 • 방금 전</span>
+                  </div>
+                </div>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                  CRITICAL
+                </span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="font-semibold">응답 코드</span>
-                <span className="font-mono font-black text-sm" style={{ color: 'var(--text-main)' }}>200 OK</span>
-              </div>
-              <div className="pt-2">
-                <p className="text-[11px] font-semibold mb-2" style={{ color: 'var(--text-muted)' }}>최근 10회 점검 이력</p>
-                <div className="flex gap-1.5">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="history-dot success" />
-                  ))}
-                  <div className="history-dot fail" title="장애 감지 및 알림톡 발송" />
-                  <div className="history-dot success" />
+
+              <div className="p-2.5 rounded-md text-[11px] space-y-1 font-mono mb-3"
+                style={{ backgroundColor: 'var(--bg-surface-elevated)', color: 'var(--text-secondary)' }}>
+                <div className="flex justify-between">
+                  <span>대상 시스템:</span>
+                  <span className="font-bold text-zinc-200">DB 내부 게이트웨이</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>장애 코드:</span>
+                  <span className="text-rose-400 font-bold">502 Bad Gateway</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>감시 주기:</span>
+                  <span>5초 (Node: Seoul-01)</span>
                 </div>
               </div>
+
+              <Link
+                href="/login"
+                className="w-full py-1.5 px-3 rounded text-[11px] font-bold text-center block transition-colors"
+                style={{ backgroundColor: 'var(--bg-muted)', color: 'var(--text-primary)' }}
+              >
+                관제 콘솔에서 즉시 확인하기 →
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ===================== 3. FEATURES ===================== */}
-      <section className="max-w-5xl mx-auto">
-        <div className="text-center mb-10">
-          <p className="text-[11px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1">
-            WHY WATCHDOG-HQ
-          </p>
-          <h2 className="font-heading text-3xl font-black" style={{ color: 'var(--text-main)' }}>
-            왜 전문가들이 watchdog-hq를 선택할까요?
+      {/* ============================================================
+          2. BENTO GRID ARCHITECTURE (Engineering Principles)
+      ============================================================ */}
+      <section className="max-w-7xl mx-auto">
+        <div className="text-left mb-10 max-w-xl">
+          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-500 mb-2">
+            01 / ARCHITECTURE
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            개발자를 위한 군더더기 없는 설계
           </h2>
+          <p className="text-xs sm:text-sm mt-2 font-normal" style={{ color: 'var(--text-secondary)' }}>
+            무거운 에이전트와 불필요한 설정은 배제했습니다. 초경량 싱글 바이너리로 1분 안에 구축합니다.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {[
-            {
-              icon: <MessageSquare size={22} />,
-              color: 'from-cyan-500 to-blue-500',
-              bg: 'bg-cyan-50 dark:bg-cyan-500/10',
-              title: '3초 알림톡 & 슬랙 직발송',
-              desc: '장애 발생 순간 3초 만에 담당자 카카오 알림톡과 슬랙 채널로 장애 원인 및 응답 코드가 전달됩니다.',
-            },
-            {
-              icon: <Globe size={22} />,
-              color: 'from-violet-500 to-purple-600',
-              bg: 'bg-violet-50 dark:bg-violet-500/10',
-              title: '분산 Go 헬스체크 엔진',
-              desc: '초경량 Go 언어로 구축된 독립 수집 노드가 전 세계 분산 위치에서 초당 미세밀리초 단위 가용성을 정밀 측정합니다.',
-            },
-            {
-              icon: <ShieldCheck size={22} />,
-              color: 'from-emerald-500 to-teal-600',
-              bg: 'bg-emerald-50 dark:bg-emerald-500/10',
-              title: 'Zero Trust 보안 아키텍처',
-              desc: '외부 VPS 수집 노드는 DB 접속 정보를 모른 채 토큰 인증 API만 통과하여 동작하므로 DB 유출 위험이 제로입니다.',
-            },
-          ].map((item) => (
-            <div key={item.title} className="theme-card p-6 space-y-4 group">
-              <div className={`w-11 h-11 rounded-xl ${item.bg} flex items-center justify-center`}>
-                <span className={`text-transparent bg-clip-text bg-gradient-to-br ${item.color} [&>svg]:fill-none`}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span className={`text-cyan-600 dark:text-cyan-400 ${item.color.includes('violet') ? 'text-violet-600 dark:text-violet-400' : ''} ${item.color.includes('emerald') ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-                    {item.icon}
-                  </span>
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          
+          {/* Bento 1: Ultra-lightweight Go Engine (Wide 7-cols) */}
+          <div className="md:col-span-7 instrument-card p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
+                  <Cpu size={18} className="text-emerald-500" />
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                  CGO-FREE BINARY
                 </span>
               </div>
-              <h3 className="font-heading text-base font-black" style={{ color: 'var(--text-main)' }}>
-                {item.title}
+              <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+                메모리 8MB, CPU 점유율 0.05%
               </h3>
-              <p className="text-xs leading-relaxed font-semibold" style={{ color: 'var(--text-sub)' }}>
-                {item.desc}
+              <p className="text-xs leading-relaxed max-w-md font-normal" style={{ color: 'var(--text-secondary)' }}>
+                Rust나 Node.js 런타임 없이 독립 실행되는 순수 Go 정적 컴파일 바이너리입니다.
+                서버 자원을 갉아먹지 않고 백그라운드 데몬으로 조용히 동작합니다.
               </p>
             </div>
-          ))}
+
+            {/* Micro Benchmark Visual */}
+            <div className="mt-6 pt-4 border-t grid grid-cols-3 gap-2 text-left font-mono" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div>
+                <div className="text-[10px] text-zinc-500">Binary Size</div>
+                <div className="text-sm font-bold text-emerald-400">8.2 MB</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-zinc-500">RAM Usage</div>
+                <div className="text-sm font-bold text-zinc-200">12.4 MB</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-zinc-500">Startup Time</div>
+                <div className="text-sm font-bold text-zinc-200">14 ms</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bento 2: KakaoTalk Multi-Channel Webhook (5-cols) */}
+          <div className="md:col-span-5 instrument-card p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
+                  <MessageSquare size={18} className="text-amber-400" />
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                  MULTI-CHANNEL
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+                카카오 알림톡 & 슬랙 동시 호출
+              </h3>
+              <p className="text-xs leading-relaxed font-normal" style={{ color: 'var(--text-secondary)' }}>
+                이메일 알림은 늦습니다. 당직 엔지니어의 카카오톡과 팀 슬랙 채널로 HTTP 상태 코드와 에러 스택을 직발송합니다.
+              </p>
+            </div>
+
+            {/* Channels List */}
+            <div className="mt-6 pt-4 border-t flex items-center justify-between text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span className="font-semibold text-zinc-300">카카오 알림톡</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span className="font-semibold text-zinc-300">Slack</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-indigo-400" />
+                <span className="font-semibold text-zinc-300">Discord</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Bento 3: Zero-Trust Security (5-cols) */}
+          <div className="md:col-span-5 instrument-card p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
+                  <ShieldCheck size={18} className="text-emerald-500" />
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                  ZERO-TRUST
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+                DB 접속 권한 제로
+              </h3>
+              <p className="text-xs leading-relaxed font-normal" style={{ color: 'var(--text-secondary)' }}>
+                원격 노드는 데이터베이스 접속 정보를 절대 갖지 않습니다.
+                단방향 토큰 인증(HMAC) API를 통해서만 수집 데이터를 전송합니다.
+              </p>
+            </div>
+
+            <div className="mt-4 text-[11px] font-mono text-zinc-500">
+              SHA-256 Bearer Token Verification
+            </div>
+          </div>
+
+          {/* Bento 4: Distributed Probing Nodes (Wide 7-cols) */}
+          <div className="md:col-span-7 instrument-card p-6 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
+                  <Globe size={18} className="text-cyan-500" />
+                </div>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                  MULTI-REGION
+                </span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+                서울 • 도쿄 • 프랑크푸르트 분산 측정
+              </h3>
+              <p className="text-xs leading-relaxed max-w-md font-normal" style={{ color: 'var(--text-secondary)' }}>
+                특정 IDC 장애로 인한 오탐을 방지하기 위해 복수 리전의 프로브 노드가 교차 검증을 거친 후 경보를 발행합니다.
+              </p>
+            </div>
+
+            {/* Region Latency Preview */}
+            <div className="mt-6 pt-4 border-t grid grid-cols-3 gap-2 font-mono text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between p-2 rounded bg-zinc-900/50">
+                <span className="text-zinc-400">ICN (Seoul)</span>
+                <span className="text-emerald-400 font-bold">4.2ms</span>
+              </div>
+              <div className="flex items-center justify-between p-2 rounded bg-zinc-900/50">
+                <span className="text-zinc-400">NRT (Tokyo)</span>
+                <span className="text-emerald-400 font-bold">28.1ms</span>
+              </div>
+              <div className="flex items-center justify-between p-2 rounded bg-zinc-900/50">
+                <span className="text-zinc-400">FRA (Frankfurt)</span>
+                <span className="text-emerald-400 font-bold">142ms</span>
+              </div>
+            </div>
+          </div>
+
         </div>
       </section>
 
-      {/* ===================== 4. PRICING ===================== */}
-      <section className="max-w-5xl mx-auto">
-        <div className="text-center mb-12">
-          <p className="text-[11px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1">
-            PRICING PLANS
-          </p>
-          <h2 className="font-heading text-3xl font-black" style={{ color: 'var(--text-main)' }}>
-            합리적인 요금제로 관제를 시작하세요
+      {/* ============================================================
+          3. PRICING TABLE (Engineering Specification Style)
+      ============================================================ */}
+      <section className="max-w-7xl mx-auto">
+        <div className="text-left mb-10 max-w-xl">
+          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-500 mb-2">
+            02 / TRANSPARENT PRICING
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            규모에 맞는 합리적인 플랜
           </h2>
+          <p className="text-xs sm:text-sm mt-2 font-normal" style={{ color: 'var(--text-secondary)' }}>
+            개인 프로젝트부터 엔터프라이즈 인프라까지 숨겨진 비용 없이 투명하게 제공합니다.
+          </p>
         </div>
 
-        {/* Pricing Grid — lg:3cols to prevent tablet overflow */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-          {/* Free */}
-          <div className="theme-card p-6 flex flex-col justify-between min-h-[360px]">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Plan 1: Free */}
+          <div className="instrument-card p-6 flex flex-col justify-between">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
-                FREE PLAN
-              </span>
-              <div className="font-heading text-4xl font-black mt-2 mb-1" style={{ color: 'var(--text-main)' }}>
-                $0
-                <span className="text-sm font-semibold ml-1" style={{ color: 'var(--text-muted)' }}>/ 월</span>
+              <div className="text-xs font-mono font-bold uppercase text-zinc-500 mb-1">Developer</div>
+              <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
+                $0 <span className="text-xs font-normal text-zinc-500">/ forever</span>
               </div>
-              <ul className="space-y-2.5 text-xs font-semibold border-t mt-5 pt-5" style={{ borderColor: 'var(--card-border)', color: 'var(--text-sub)' }}>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 감시 대상 2개</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 5분 주기 헬스체크</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 슬랙 / 디스코드 웹훅</li>
-                <li className="flex items-center gap-2 opacity-50"><XCircle size={14} className="shrink-0" /> 카카오 알림톡 미포함</li>
-              </ul>
+              <p className="text-xs mb-6 font-normal" style={{ color: 'var(--text-secondary)' }}>
+                개인 사이트 및 사이드 프로젝트 가용성 모니터링
+              </p>
+
+              <div className="space-y-3 text-xs border-t pt-5 font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 감시 대상 2개</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 5분 점검 주기</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 슬랙 &amp; 디스코드 웹훅</div>
+                <div className="flex items-center gap-2.5 text-zinc-600 dark:text-zinc-600"><span className="w-3.5 text-center">—</span> 카카오 알림톡 미지원</div>
+              </div>
             </div>
-            <Link
-              href="/register"
-              className="mt-6 w-full py-2.5 rounded-xl text-xs font-black text-center border transition-colors hover:bg-slate-100 dark:hover:bg-white/5"
-              style={{ color: 'var(--text-main)', borderColor: 'var(--card-border)' }}
-            >
-              무료로 시작하기
+
+            <Link href="/register" className="btn-secondary w-full mt-8 text-center text-xs">
+              무료로 시작
             </Link>
           </div>
 
-          {/* Starter (Popular) — scale only on lg */}
-          <div className="theme-card p-6 flex flex-col justify-between min-h-[360px] relative border-2 border-cyan-500 dark:border-cyan-400 lg:scale-105 lg:-my-2">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-cyan-600 text-white text-[10px] font-black uppercase tracking-wider shadow">
+          {/* Plan 2: Starter (Highlighted) */}
+          <div className="instrument-card p-6 flex flex-col justify-between relative border-2 border-emerald-500/80 dark:border-emerald-500/80">
+            <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500 text-black">
               MOST POPULAR
             </div>
             <div>
-              <span className="text-[11px] font-black uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
-                STARTER PLAN
-              </span>
-              <div className="font-heading text-4xl font-black mt-2 mb-1" style={{ color: 'var(--text-main)' }}>
-                $5
-                <span className="text-sm font-semibold ml-1" style={{ color: 'var(--text-muted)' }}>/ 월</span>
+              <div className="text-xs font-mono font-bold uppercase text-emerald-500 mb-1">Starter Team</div>
+              <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
+                $5 <span className="text-xs font-normal text-zinc-500">/ month</span>
               </div>
-              <ul className="space-y-2.5 text-xs font-semibold border-t mt-5 pt-5" style={{ borderColor: 'var(--card-border)', color: 'var(--text-sub)' }}>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 감시 대상 10개</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 1분 주기 헬스체크</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 카카오 알림톡 50건 / 월</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 슬랙 &amp; 디스코드 웹훅</li>
-              </ul>
+              <p className="text-xs mb-6 font-normal" style={{ color: 'var(--text-secondary)' }}>
+                실제 서비스 운영 중인 스타트업 및 소규모 팀
+              </p>
+
+              <div className="space-y-3 text-xs border-t pt-5 font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 감시 대상 10개</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 1분 고속 점검 주기</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 카카오 알림톡 50건 / 월</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 슬랙 &amp; 디스코드 무제한</div>
+              </div>
             </div>
-            <Link
-              href="/register"
-              className="mt-6 w-full py-2.5 rounded-xl text-xs font-black text-center text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-md"
-            >
+
+            <Link href="/register" className="btn-primary w-full mt-8 text-center text-xs bg-emerald-500 hover:bg-emerald-400 text-black">
               스타터 시작하기
             </Link>
           </div>
 
-          {/* Professional */}
-          <div className="theme-card p-6 flex flex-col justify-between min-h-[360px]">
+          {/* Plan 3: Pro */}
+          <div className="instrument-card p-6 flex flex-col justify-between">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
-                PROFESSIONAL
-              </span>
-              <div className="font-heading text-4xl font-black mt-2 mb-1" style={{ color: 'var(--text-main)' }}>
-                $20
-                <span className="text-sm font-semibold ml-1" style={{ color: 'var(--text-muted)' }}>/ 월</span>
+              <div className="text-xs font-mono font-bold uppercase text-zinc-500 mb-1">Business</div>
+              <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
+                $20 <span className="text-xs font-normal text-zinc-500">/ month</span>
               </div>
-              <ul className="space-y-2.5 text-xs font-semibold border-t mt-5 pt-5" style={{ borderColor: 'var(--card-border)', color: 'var(--text-sub)' }}>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 감시 대상 50개</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 30초 초고속 헬스체크</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 카카오 알림톡 300건 / 월</li>
-                <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> 우선적 기술 지원 (24/7)</li>
-              </ul>
+              <p className="text-xs mb-6 font-normal" style={{ color: 'var(--text-secondary)' }}>
+                중단 없는 가용성이 필수적인 프로덕션 비즈니스
+              </p>
+
+              <div className="space-y-3 text-xs border-t pt-5 font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 감시 대상 50개</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 30초 초고속 실시간 점검</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 카카오 알림톡 300건 / 월</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 24/7 우선 기술 지원</div>
+              </div>
             </div>
-            <Link
-              href="/register"
-              className="mt-6 w-full py-2.5 rounded-xl text-xs font-black text-center border transition-colors hover:bg-slate-100 dark:hover:bg-white/5"
-              style={{ color: 'var(--text-main)', borderColor: 'var(--card-border)' }}
-            >
-              프로페셔널 시작하기
+
+            <Link href="/register" className="btn-secondary w-full mt-8 text-center text-xs">
+              프로페셔널 시작
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ===================== 5. BOTTOM CTA ===================== */}
-      <section className="max-w-4xl mx-auto text-center rounded-3xl overflow-hidden relative p-10 sm:p-14"
-        style={{ background: 'linear-gradient(135deg, #0891b2 0%, #1d4ed8 100%)' }}>
-        {/* Subtle mesh overlay */}
-        <div className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: 'radial-gradient(circle at 20% 80%, #fff 0%, transparent 50%), radial-gradient(circle at 80% 20%, #fff 0%, transparent 50%)' }}
-        />
-        <div className="relative">
-          <h2 className="font-heading text-3xl sm:text-4xl font-black text-white mb-3">
-            지금 3초 만에 관제를 시작하세요
+      {/* ============================================================
+          4. TERMINAL ACTION FOOTER (Engineers First)
+      ============================================================ */}
+      <section className="max-w-4xl mx-auto">
+        <div className="instrument-card p-8 sm:p-12 text-center relative overflow-hidden"
+          style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3" style={{ color: 'var(--text-primary)' }}>
+            침묵하는 장애를 끝내세요.
           </h2>
-          <p className="text-sm font-semibold text-white/80 mb-8 max-w-xl mx-auto">
-            서버와 API가 예고 없이 다운되는 순간을 방치하지 마세요.<br />
-            watchdog-hq가 가장 빠른 알림으로 서비스를 지켜드립니다.
+          <p className="text-xs sm:text-sm max-w-md mx-auto mb-8 font-normal" style={{ color: 'var(--text-secondary)' }}>
+            3분 만에 설치하고, 서버 다운 시 가장 먼저 스마트폰으로 알림을 수신하세요.
           </p>
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-black text-slate-900 bg-white hover:bg-slate-50 transition-all shadow-xl hover:scale-105"
-          >
-            <Zap size={16} />
-            무료 회원가입 후 시작하기
-          </Link>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link href="/register" className="btn-primary py-3 px-6 text-sm font-semibold">
+              지금 무료로 계정 생성
+            </Link>
+            <Link href="/login" className="btn-secondary py-3 px-6 text-sm font-medium">
+              기존 계정 로그인
+            </Link>
+          </div>
         </div>
       </section>
     </div>

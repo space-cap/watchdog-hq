@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Zap, Hash, Trash2, Activity } from 'lucide-react';
+import { Zap, Hash, Trash2, ArrowUpRight, AlertTriangle, Clock } from 'lucide-react';
 
 export interface HealthStatusTarget {
   id: number;
@@ -26,9 +26,8 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
   const isOnline = target.status === 'ONLINE';
   const isPending = target.status === 'PENDING';
 
-  // Live relative timestamp ticker
+  // Relative timestamp calculation
   const [secondsAgo, setSecondsAgo] = useState<number | null>(null);
-  const [isFlashing, setIsFlashing] = useState(false);
 
   useEffect(() => {
     if (!target.last_check) {
@@ -48,135 +47,112 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
     return () => clearInterval(timer);
   }, [target.last_check]);
 
-  // Flash card border when new data arrives (ring only, no scale)
-  useEffect(() => {
-    if (target.last_check) {
-      setIsFlashing(true);
-      const timeout = setTimeout(() => setIsFlashing(false), 1000);
-      return () => clearTimeout(timeout);
-    }
-  }, [target.last_check, target.last_latency_ms]);
-
-  // Render 10 LED history dots — only the newest dot gets ping animation
-  const renderHistoryDots = () => {
-    const totalDots = 10;
+  // Micro-bars renderer (20 slots for fine-grained instrument look)
+  const renderHistoryBars = () => {
+    const totalSlots = 20;
     const history = target.history || [];
-    const paddingCount = Math.max(0, totalDots - history.length);
-    const dots = [];
+    const paddingCount = Math.max(0, totalSlots - history.length);
+    const bars = [];
 
+    // Empty historical slots
     for (let i = 0; i < paddingCount; i++) {
-      dots.push(
-        <div key={`empty-${i}`} className="history-dot" title="이력 없음" />
+      bars.push(
+        <div
+          key={`pad-${i}`}
+          className="w-1.5 h-3 rounded-[1px] bg-zinc-200 dark:bg-zinc-800"
+          title="이력 대기"
+        />
       );
     }
 
+    // Actual check bars
     history.forEach((val, idx) => {
       const isSuccess = val === 1;
-      const isLatestDot = idx === history.length - 1;
+      const isLatest = idx === history.length - 1;
 
-      dots.push(
-        <div key={`hist-${idx}`} className="relative flex items-center justify-center">
-          {/* Ping ripple only on the LATEST dot */}
-          {isLatestDot && (
-            <span
-              className={`animate-ping absolute inline-flex h-full w-full rounded opacity-60 ${
-                isSuccess ? 'bg-emerald-400' : 'bg-red-400'
-              }`}
-            />
-          )}
-          <div
-            className={`history-dot relative z-10 ${isSuccess ? 'success' : 'fail'}`}
-            title={
-              isSuccess
-                ? `${isLatestDot ? '[최신] ' : ''}정상`
-                : `${isLatestDot ? '[최신] ' : ''}장애`
-            }
-          />
-        </div>
+      bars.push(
+        <div
+          key={`hist-${idx}`}
+          className={`w-1.5 h-3.5 rounded-[1px] transition-all hover:h-5 ${
+            isSuccess
+              ? 'bg-emerald-500 hover:bg-emerald-400'
+              : 'bg-rose-500 hover:bg-rose-400'
+          } ${isLatest ? 'ring-1 ring-white/50' : ''}`}
+          title={isSuccess ? `[#${idx + 1}] 정상 점검` : `[#${idx + 1}] 장애 감지`}
+        />
       );
     });
 
-    return <div className="flex items-end gap-1.5">{dots}</div>;
+    return <div className="flex items-end gap-1 overflow-x-hidden">{bars}</div>;
   };
 
-  const getRelativeTimeText = () => {
-    if (isPending || secondsAgo === null) return '첫 체크 대기 중...';
-    if (secondsAgo === 0) return '방금 전 점검 완료';
-    if (secondsAgo < 60) return `${secondsAgo}초 전 점검 완료`;
-    const min = Math.floor(secondsAgo / 60);
-    return `${min}분 전 점검 완료`;
+  const formatRelativeTime = () => {
+    if (isPending || secondsAgo === null) return '대기 중';
+    if (secondsAgo === 0) return '방금 전';
+    if (secondsAgo < 60) return `${secondsAgo}초 전`;
+    return `${Math.floor(secondsAgo / 60)}분 전`;
   };
 
   return (
-    <article
-      className={`theme-card p-5 relative overflow-hidden flex flex-col justify-between transition-all duration-400 ${
-        isFlashing ? 'ring-2 ring-cyan-400/60 shadow-[0_0_20px_rgba(6,182,212,0.12)]' : ''
-      } ${!isOnline && !isPending ? 'border-red-400! dark:border-red-600/50!' : ''}`}
-      style={
-        !isOnline && !isPending
-          ? { background: 'rgba(239, 68, 68, 0.04)', borderColor: 'rgba(239, 68, 68, 0.4)' }
-          : undefined
-      }
-    >
-      {/* Card Header */}
+    <div className="instrument-card p-5 flex flex-col justify-between group">
       <div>
+        {/* Card Header: Title, URL, Status Badge */}
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0 flex-1">
-            <h3 className="font-heading text-base font-black truncate tracking-wide" style={{ color: 'var(--text-main)' }}>
-              {target.name}
-            </h3>
-            <div className="mt-1 text-xs truncate max-w-[240px]">
-              {isAdmin && target.url !== 'Hidden (Admin Only)' ? (
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
+                {target.name}
+              </h3>
+              {isAdmin && target.url !== 'Hidden (Admin Only)' && (
                 <a
                   href={target.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-cyan-600 dark:text-cyan-400 hover:underline font-mono font-semibold"
+                  className="text-zinc-400 hover:text-zinc-200 transition-colors"
+                  title="새 창에서 열기"
                 >
-                  {target.url}
+                  <ArrowUpRight size={13} />
                 </a>
-              ) : (
-                <span className="font-mono font-semibold" style={{ color: 'var(--text-muted)' }}>
-                  {target.url}
-                </span>
               )}
             </div>
+            <p className="font-mono text-xs truncate mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+              {target.url}
+            </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Status Badge */}
+            {/* Status Beacon Pill */}
             <div
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border ${
                 isPending
-                  ? 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                  ? 'bg-zinc-800/40 text-zinc-400 border-zinc-700/50'
                   : isOnline
-                  ? 'border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
-                  : 'border-red-300 bg-red-100 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
               }`}
             >
-              <span className="relative flex h-1.5 w-1.5">
-                <span
-                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                    isPending ? 'bg-slate-400' : isOnline ? 'bg-emerald-400' : 'bg-red-400'
-                  }`}
-                />
-                <span
-                  className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
-                    isPending ? 'bg-slate-500' : isOnline ? 'bg-emerald-500' : 'bg-red-500'
-                  }`}
-                />
-              </span>
-              {target.status}
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isPending
+                    ? 'bg-zinc-500'
+                    : isOnline
+                    ? 'bg-emerald-500 animate-pulse'
+                    : 'bg-rose-500 animate-pulse'
+                }`}
+              />
+              <span>{target.status}</span>
             </div>
 
-            {/* Admin Delete */}
+            {/* Admin Delete Action */}
             {isAdmin && onDelete && (
               <button
-                onClick={(e) => { e.stopPropagation(); onDelete(target.id, target.name); }}
-                className="p-1.5 rounded-lg transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
-                style={{ color: 'var(--text-muted)' }}
-                title="대상 삭제"
                 type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(target.id, target.name);
+                }}
+                className="p-1 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors opacity-0 group-hover:opacity-100"
+                title="삭제"
               >
                 <Trash2 size={13} />
               </button>
@@ -184,70 +160,62 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
           </div>
         </div>
 
-        {/* Metrics */}
-        <div className="space-y-2 mt-3 text-xs border-t pt-3" style={{ borderColor: 'var(--card-border)', color: 'var(--text-sub)' }}>
-          <div className="flex justify-between items-center">
-            <span className="flex items-center gap-1.5 font-semibold">
-              <Zap size={12} style={{ color: 'var(--text-muted)' }} />
-              응답 속도
+        {/* Metrics Grid */}
+        <div className="grid grid-cols-2 gap-3 py-3 px-3 rounded-lg border font-mono mb-4"
+          style={{ backgroundColor: 'var(--bg-surface-elevated)', borderColor: 'var(--border-subtle)' }}>
+          <div>
+            <span className="text-[10px] text-zinc-500 flex items-center gap-1">
+              <Zap size={11} /> 응답 지연
+            </span>
+            <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+              {isPending ? '—' : `${target.last_latency_ms} ms`}
+            </span>
+          </div>
+
+          <div>
+            <span className="text-[10px] text-zinc-500 flex items-center gap-1">
+              <Hash size={11} /> HTTP 응답
             </span>
             <span
-              className={`font-mono font-black text-sm transition-all ${
-                isFlashing ? 'text-cyan-600 dark:text-cyan-400' : ''
+              className={`text-sm font-bold ${
+                target.last_status_code >= 200 && target.last_status_code < 400
+                  ? 'text-emerald-500'
+                  : target.last_status_code > 0
+                  ? 'text-rose-400'
+                  : 'text-zinc-500'
               }`}
-              style={isFlashing ? undefined : { color: 'var(--text-main)' }}
             >
-              {isPending ? '—' : `${target.last_latency_ms}ms`}
+              {isPending ? '—' : target.last_status_code > 0 ? `${target.last_status_code}` : 'TIMEOUT'}
             </span>
-          </div>
-
-          <div className="flex justify-between items-center">
-            <span className="flex items-center gap-1.5 font-semibold">
-              <Hash size={12} style={{ color: 'var(--text-muted)' }} />
-              응답 코드
-            </span>
-            <span className="font-mono font-black text-sm" style={{ color: 'var(--text-main)' }}>
-              {isPending
-                ? '—'
-                : target.last_status_code > 0
-                ? target.last_status_code
-                : 'Err'}
-            </span>
-          </div>
-
-          {/* History Dots */}
-          <div className="pt-2">
-            <div className="flex justify-between items-center text-[11px] font-semibold mb-2" style={{ color: 'var(--text-muted)' }}>
-              <span>최근 10회 이력 (주기: {target.interval_seconds}초)</span>
-              <span className="font-mono font-black text-cyan-600 dark:text-cyan-400">LIVE</span>
-            </div>
-            {renderHistoryDots()}
           </div>
         </div>
+
+        {/* Failure Message Banner if Offline */}
+        {!isOnline && !isPending && target.error_message && (
+          <div className="mb-4 p-2.5 rounded-md text-xs font-mono bg-rose-950/30 border border-rose-800/40 text-rose-300 flex items-start gap-2">
+            <AlertTriangle size={13} className="shrink-0 mt-0.5 text-rose-400" />
+            <span className="break-all">{target.error_message}</span>
+          </div>
+        )}
       </div>
 
-      {/* Error Box if Offline */}
-      {!isOnline && !isPending && target.error_message && (
-        <div className="mt-3 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 text-xs font-semibold text-red-800 dark:text-red-300 flex items-start gap-1.5">
-          <span className="shrink-0 mt-px">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="inline">
-              <path d="M6 2L10.5 10H1.5L6 2Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-              <path d="M6 5.5V7.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-              <circle cx="6" cy="9" r="0.6" fill="currentColor"/>
-            </svg>
+      {/* Footer: Micro History Bars + Last Check Time */}
+      <div className="pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div>
+          <div className="text-[10px] font-mono text-zinc-500 mb-1.5">
+            이력 ({target.interval_seconds}s 주기)
+          </div>
+          {renderHistoryBars()}
+        </div>
+
+        <div className="text-right font-mono text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+          <span className="flex items-center gap-1 justify-end">
+            <Clock size={11} />
+            {formatRelativeTime()}
           </span>
-          <span className="break-all">{target.error_message}</span>
+          <span className="text-[10px] text-zinc-500">ICN Node</span>
         </div>
-      )}
-
-      {/* Footer Ticker */}
-      <div className="mt-3 pt-2.5 border-t flex items-center justify-between text-[11px] font-semibold" style={{ borderColor: 'var(--card-border)', color: 'var(--text-muted)' }}>
-        <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-mono font-black">
-          <Activity size={11} className="animate-pulse" />
-          ACTIVE
-        </span>
-        <span className="font-mono">{getRelativeTimeText()}</span>
       </div>
-    </article>
+    </div>
   );
 };

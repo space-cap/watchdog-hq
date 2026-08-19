@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { Radio, Monitor, Bell, Plus, Activity, ChevronDown } from 'lucide-react';
+import { Radio, Monitor, Bell, Plus, Activity, Terminal, Shield, LogOut } from 'lucide-react';
 import { APICard, HealthStatusTarget } from '@/components/APICard';
 import { RegisterModal } from '@/components/RegisterModal';
 import { AlertSettingsModal } from '@/components/AlertSettingsModal';
@@ -54,7 +54,9 @@ export default function DashboardPage() {
   // Prevent body scroll when mobile menu is open
   useEffect(() => {
     document.body.style.overflow = isMobileMenuOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [isMobileMenuOpen]);
 
   // Handle Target Delete
@@ -81,193 +83,203 @@ export default function DashboardPage() {
   const planTier = (session?.user as any)?.planTier || 'Free';
   const isLoggedIn = !!session?.user || isAdmin;
 
+  // Stat summary calculation for authenticated dashboard
+  const onlineCount = targets.filter((t) => t.status === 'ONLINE').length;
+  const offlineCount = targets.filter((t) => t.status === 'OFFLINE').length;
+
   return (
     <div className="flex-1 flex flex-col">
       {/* ============================================================
-          STICKY HEADER
+          TOP PRECISION NAVIGATION
       ============================================================ */}
-      <header className="site-header">
+      <header className="precision-nav">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Row 1: Brand + Session */}
-          <div className="flex items-center justify-between h-16 gap-4">
-            {/* Brand */}
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href="/"
-                className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-black text-sm shadow-md hover:scale-105 transition-transform"
-                aria-label="홈으로"
-              >
-                W
-              </Link>
-              <div className="hidden sm:block">
-                <div className="flex items-center gap-2">
-                  <h1 className="font-heading text-lg font-black tracking-tight" style={{ color: 'var(--text-main)' }}>
-                    watchdog-hq
-                  </h1>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-900 border border-cyan-300 dark:bg-cyan-500/10 dark:text-cyan-300 dark:border-cyan-500/20 font-mono font-bold">
-                    v1.0
-                  </span>
+          <div className="flex items-center justify-between h-14 gap-4">
+            
+            {/* Left: Brand Identity */}
+            <div className="flex items-center gap-3">
+              <Link href="/" className="flex items-center gap-2 font-mono text-sm font-bold tracking-tight">
+                <div className="w-6 h-6 rounded bg-zinc-900 text-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 flex items-center justify-center font-bold text-xs shadow-sm">
+                  W
                 </div>
-                <p className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                  분산 모니터링 &amp; 카카오톡 실시간 관제
-                </p>
+                <span className="font-heading font-bold text-base" style={{ color: 'var(--text-primary)' }}>
+                  watchdog-hq
+                </span>
+              </Link>
+
+              {/* Minimal System Badge */}
+              <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono border"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>v1.0 • PRODUCTION</span>
               </div>
             </div>
 
-            {/* Desktop: Session Area */}
-            <div className="hidden md:flex items-center gap-2">
+            {/* Right: Actions / Auth Session */}
+            <div className="flex items-center gap-2">
               <ThemeToggle />
 
               {session?.user ? (
-                /* Logged in: compact profile pill */
-                <div className="flex items-center gap-2 pl-3 pr-1 py-1 rounded-lg border"
-                  style={{ background: 'var(--card-bg)', borderColor: 'var(--card-border)' }}>
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-black text-xs shrink-0">
-                    {(session.user.name || session.user.email || '?')[0].toUpperCase()}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xs font-black leading-tight" style={{ color: 'var(--text-main)' }}>
-                      {session.user.name || session.user.email}
+                /* Authenticated User Status */
+                <div className="hidden md:flex items-center gap-2 pl-2">
+                  <div className="flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-mono"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span style={{ color: 'var(--text-primary)' }}>
+                      {session.user.name || session.user.email?.split('@')[0]}
                     </span>
-                    <span className="text-[10px] font-mono font-bold text-cyan-700 dark:text-cyan-400">
+                    <span className="text-[10px] px-1 rounded bg-zinc-800 text-zinc-300 font-bold">
                       {planTier}
                     </span>
                   </div>
                   <button
                     onClick={() => signOut({ callbackUrl: '/' })}
-                    className="ml-1 px-2.5 py-1 rounded-md text-[11px] font-bold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                    className="p-1.5 rounded text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition-colors"
+                    title="로그아웃"
                   >
-                    로그아웃
+                    <LogOut size={14} />
                   </button>
                 </div>
               ) : (
-                /* Guest: login / register buttons */
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/login"
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors border hover:bg-slate-100 dark:hover:bg-white/5"
-                    style={{ color: 'var(--text-main)', borderColor: 'var(--card-border)' }}
-                  >
+                /* Guest Nav */
+                <div className="hidden sm:flex items-center gap-2">
+                  <Link href="/login" className="btn-secondary py-1.5 px-3 text-xs">
                     로그인
                   </Link>
-                  <Link
-                    href="/register"
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-black text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-sm"
-                  >
+                  <Link href="/register" className="btn-primary py-1.5 px-3 text-xs">
                     무료 회원가입
                   </Link>
                 </div>
               )}
 
-              {/* Active Polling indicator */}
-              {session?.user && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  LIVE
-                </div>
-              )}
-            </div>
-
-            {/* Mobile: Theme + Hamburger */}
-            <div className="flex md:hidden items-center gap-2">
-              <ThemeToggle />
+              {/* Mobile Hamburger Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="p-2 rounded-lg border transition-colors hover:bg-slate-100 dark:hover:bg-white/10"
-                style={{ borderColor: 'var(--card-border)', color: 'var(--text-main)' }}
+                className="p-1.5 rounded border sm:hidden transition-colors"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
                 aria-label="메뉴 열기"
               >
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <line x1="2" y1="5" x2="16" y2="5" />
-                  <line x1="2" y1="9" x2="16" y2="9" />
-                  <line x1="2" y1="13" x2="16" y2="13" />
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <line x1="2" y1="4" x2="14" y2="4" />
+                  <line x1="2" y1="8" x2="14" y2="8" />
+                  <line x1="2" y1="12" x2="14" y2="12" />
                 </svg>
               </button>
             </div>
           </div>
-
-          {/* Row 2: Tab Nav (authenticated only) + Action Buttons */}
-          {isLoggedIn && (
-            <div className="flex items-center justify-between border-t" style={{ borderColor: 'var(--header-border)' }}>
-              {/* Underline Tabs */}
-              <nav className="flex items-center -mb-px" aria-label="메인 탭 네비게이션">
-                <button
-                  onClick={() => setActiveTab('health-tab')}
-                  className={`tab-nav-item flex items-center gap-2 ${activeTab === 'health-tab' ? 'active' : ''}`}
-                >
-                  <Radio size={14} />
-                  <span className="hidden sm:inline">서비스 API 헬스체크</span>
-                  <span className="sm:hidden">헬스체크</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('server-tab')}
-                  className={`tab-nav-item flex items-center gap-2 ${activeTab === 'server-tab' ? 'active' : ''}`}
-                >
-                  <Monitor size={14} />
-                  <span className="hidden sm:inline">서버 자원 모니터링</span>
-                  <span className="sm:hidden">서버</span>
-                </button>
-              </nav>
-
-              {/* Desktop Action Buttons (health tab only) */}
-              {activeTab === 'health-tab' && (
-                <div className="hidden md:flex items-center gap-2 py-2">
-                  <button
-                    onClick={() => setIsAlertModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors hover:bg-slate-100 dark:hover:bg-white/5"
-                    style={{ color: 'var(--text-sub)', borderColor: 'var(--card-border)' }}
-                  >
-                    <Bell size={13} />
-                    알림 설정
-                  </button>
-                  <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-black text-white bg-cyan-600 hover:bg-cyan-700 transition-colors shadow-sm"
-                  >
-                    <Plus size={13} />
-                    등록
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </header>
 
       {/* ============================================================
-          MAIN CONTENT
+          MAIN BODY VIEWPORT
       ============================================================ */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1 flex flex-col">
         {isLoggedIn ? (
-          /* ====== AUTHENTICATED CONSOLE ====== */
-          <main className="flex-1">
+          /* ============================================================
+              AUTHENTICATED INSTRUMENT CONSOLE
+          ============================================================ */
+          <main className="flex-1 space-y-6">
+            
+            {/* Control Bar: Tabs + Stat Counters + Actions */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b"
+              style={{ borderColor: 'var(--border-subtle)' }}>
+              
+              {/* Tab Selector */}
+              <div className="flex items-center gap-1 p-1 rounded-lg border font-mono text-xs"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+                <button
+                  onClick={() => setActiveTab('health-tab')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                    activeTab === 'health-tab'
+                      ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-sm'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <Radio size={13} />
+                  <span>API 헬스체크</span>
+                  <span className="ml-1 text-[10px] opacity-75">({targets.length})</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('server-tab')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                    activeTab === 'server-tab'
+                      ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-sm'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <Monitor size={13} />
+                  <span>서버 리소스</span>
+                </button>
+              </div>
+
+              {/* Status Counters & Primary Action */}
+              {activeTab === 'health-tab' && (
+                <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                  {/* Status Indicator Badges */}
+                  <div className="flex items-center gap-2 font-mono text-xs">
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      {onlineCount} Online
+                    </span>
+                    {offlineCount > 0 && (
+                      <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                        {offlineCount} Down
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setIsAlertModalOpen(true)}
+                      className="btn-secondary py-1.5 px-3 text-xs"
+                    >
+                      <Bell size={13} />
+                      <span className="hidden sm:inline">알림 설정</span>
+                    </button>
+                    <button
+                      onClick={() => setIsModalOpen(true)}
+                      className="btn-primary py-1.5 px-3 text-xs"
+                    >
+                      <Plus size={13} />
+                      <span>대상 등록</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Tab Views */}
             {activeTab === 'health-tab' ? (
               <div>
                 {isLoading ? (
-                  <div className="py-20 text-center text-sm font-bold animate-pulse" style={{ color: 'var(--text-muted)' }}>
-                    실시간 가용성 데이터를 동기화하는 중...
+                  <div className="py-24 text-center font-mono text-xs text-zinc-500 animate-pulse">
+                    [PROBING] 동기화된 가용성 메트릭스를 불러오는 중...
                   </div>
                 ) : targets.length === 0 ? (
-                  <div className="theme-card p-12 text-center my-8 max-w-lg mx-auto">
-                    <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mx-auto mb-4">
-                      <Radio size={24} style={{ color: 'var(--text-muted)' }} />
+                  <div className="instrument-card p-12 text-center max-w-md mx-auto my-12">
+                    <div className="w-10 h-10 rounded-lg border mx-auto mb-3 flex items-center justify-center text-zinc-400"
+                      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface-elevated)' }}>
+                      <Radio size={18} />
                     </div>
-                    <h3 className="font-heading font-black text-base mb-1" style={{ color: 'var(--text-main)' }}>
-                      등록된 헬스체크 대상이 없습니다.
+                    <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
+                      감시 중인 대상이 없습니다
                     </h3>
-                    <p className="text-xs mb-5 font-semibold" style={{ color: 'var(--text-sub)' }}>
-                      새로운 API 또는 웹사이트 URL을 추가하여 실시간 감시를 시작하세요.
+                    <p className="text-xs text-zinc-400 mb-5 font-normal">
+                      서비스 URL을 등록하고 5초 단위 실시간 관제를 시작하세요.
                     </p>
                     <button
                       onClick={() => setIsModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-700 transition-colors"
+                      className="btn-primary text-xs py-2 px-4"
                     >
                       <Plus size={13} />
-                      첫 헬스체크 등록하기
+                      <span>첫 헬스체크 등록</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {targets.map((target) => (
                       <APICard
                         key={target.id}
@@ -284,26 +296,32 @@ export default function DashboardPage() {
             )}
           </main>
         ) : (
-          /* ====== UNAUTHENTICATED LANDING ====== */
+          /* ============================================================
+              UNAUTHENTICATED PUBLIC LANDING
+          ============================================================ */
           <main className="flex-1">
             <LandingHero />
           </main>
         )}
 
-        {/* Page Footer */}
-        <footer className="mt-16 pt-6 border-t flex flex-col sm:flex-row items-center justify-between text-xs font-semibold gap-2"
-          style={{ borderColor: 'var(--card-border)', color: 'var(--text-muted)' }}>
+        {/* ============================================================
+            PRECISION FOOTER
+        ============================================================ */}
+        <footer className="mt-24 pt-6 border-t flex flex-col sm:flex-row items-center justify-between text-xs font-mono gap-3"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
           <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded bg-gradient-to-br from-cyan-500 to-blue-600 inline-flex items-center justify-center text-white font-black text-[10px]">W</span>
-            <span>© 2026 watchdog-hq. All rights reserved.</span>
+            <span className="font-bold text-zinc-400">watchdog-hq</span>
+            <span>•</span>
+            <span>Zero-Downtime Reliability Engine</span>
           </div>
-          <div className="flex items-center gap-3">
-            <span>한국형 SaaS 관제</span>
-            <span className="w-1 h-1 rounded-full bg-current opacity-40" />
-            <span>카카오 알림톡 연동</span>
-            <span className="w-1 h-1 rounded-full bg-current opacity-40" />
-            <Activity size={12} className="opacity-60" />
-            <span>5초 실시간 폴링</span>
+
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5 text-emerald-500">
+              <span className="beacon-dot beacon-online" />
+              All Systems Operational
+            </span>
+            <span className="text-zinc-600">|</span>
+            <span>© 2026</span>
           </div>
         </footer>
       </div>
