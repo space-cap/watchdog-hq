@@ -75,9 +75,9 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
           key={`hist-${idx}`}
           className={`w-1.5 h-3.5 rounded-[1px] transition-all hover:h-5 ${
             isSuccess
-              ? 'bg-emerald-500 hover:bg-emerald-400'
-              : 'bg-rose-500 hover:bg-rose-400'
-          } ${isLatest ? 'ring-1 ring-white/50' : ''}`}
+              ? 'bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-500'
+              : 'bg-rose-600 dark:bg-rose-500 hover:bg-rose-500'
+          } ${isLatest ? 'ring-1 ring-zinc-900/40 dark:ring-white/60' : ''}`}
           title={isSuccess ? `[#${idx + 1}] 정상 점검` : `[#${idx + 1}] 장애 감지`}
         />
       );
@@ -108,14 +108,14 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
                   href={target.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-zinc-400 hover:text-zinc-200 transition-colors"
+                  className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors"
                   title="새 창에서 열기"
                 >
                   <ArrowUpRight size={13} />
                 </a>
               )}
             </div>
-            <p className="font-mono text-xs truncate mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="font-mono text-xs truncate mt-0.5 text-zinc-500 dark:text-zinc-400">
               {target.url}
             </p>
           </div>
@@ -125,10 +125,10 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
             <div
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border ${
                 isPending
-                  ? 'bg-zinc-800/40 text-zinc-400 border-zinc-700/50'
+                  ? 'bg-zinc-100 text-zinc-600 border-zinc-300 dark:bg-zinc-800/40 dark:text-zinc-400 dark:border-zinc-700/50'
                   : isOnline
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
+                  : 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20'
               }`}
             >
               <span
@@ -136,8 +136,8 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
                   isPending
                     ? 'bg-zinc-500'
                     : isOnline
-                    ? 'bg-emerald-500 animate-pulse'
-                    : 'bg-rose-500 animate-pulse'
+                    ? 'bg-emerald-600 dark:bg-emerald-500 animate-pulse'
+                    : 'bg-rose-600 dark:bg-rose-500 animate-pulse'
                 }`}
               />
               <span>{target.status}</span>
@@ -151,7 +151,7 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
                   e.stopPropagation();
                   onDelete(target.id, target.name);
                 }}
-                className="p-1 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors opacity-0 group-hover:opacity-100"
+                className="p-1 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors opacity-0 group-hover:opacity-100"
                 title="삭제"
               >
                 <Trash2 size={13} />
@@ -161,10 +161,10 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
         </div>
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-2 gap-3 py-3 px-3 rounded-lg border font-mono mb-4"
-          style={{ backgroundColor: 'var(--bg-surface-elevated)', borderColor: 'var(--border-subtle)' }}>
+        <div className="grid grid-cols-2 gap-3 py-3 px-3 rounded-lg border font-mono mb-4 border-zinc-200 dark:border-zinc-800"
+          style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
           <div>
-            <span className="text-[10px] text-zinc-500 flex items-center gap-1">
+            <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold flex items-center gap-1">
               <Zap size={11} /> 응답 지연
             </span>
             <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -173,15 +173,15 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
           </div>
 
           <div>
-            <span className="text-[10px] text-zinc-500 flex items-center gap-1">
+            <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold flex items-center gap-1">
               <Hash size={11} /> HTTP 응답
             </span>
             <span
               className={`text-sm font-bold ${
                 target.last_status_code >= 200 && target.last_status_code < 400
-                  ? 'text-emerald-500'
+                  ? 'text-emerald-700 dark:text-emerald-400'
                   : target.last_status_code > 0
-                  ? 'text-rose-400'
+                  ? 'text-rose-700 dark:text-rose-400'
                   : 'text-zinc-500'
               }`}
             >
@@ -192,9 +192,9 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
 
         {/* Failure Message Banner if Offline */}
         {!isOnline && !isPending && target.error_message && (
-          <div className="mb-4 p-2.5 rounded-md text-xs font-mono bg-rose-950/30 border border-rose-800/40 text-rose-300 flex items-start gap-2">
-            <AlertTriangle size={13} className="shrink-0 mt-0.5 text-rose-400" />
-            <span className="break-all">{target.error_message}</span>
+          <div className="mb-4 p-2.5 rounded-md text-xs font-mono bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-800/40 dark:text-rose-300 flex items-start gap-2">
+            <AlertTriangle size={13} className="shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
+            <span className="break-all font-semibold">{target.error_message}</span>
           </div>
         )}
       </div>
@@ -202,14 +202,14 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
       {/* Footer: Micro History Bars + Last Check Time */}
       <div className="pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
         <div>
-          <div className="text-[10px] font-mono text-zinc-500 mb-1.5">
+          <div className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mb-1.5 font-semibold">
             이력 ({target.interval_seconds}s 주기)
           </div>
           {renderHistoryBars()}
         </div>
 
-        <div className="text-right font-mono text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-          <span className="flex items-center gap-1 justify-end">
+        <div className="text-right font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+          <span className="flex items-center gap-1 justify-end font-semibold">
             <Clock size={11} />
             {formatRelativeTime()}
           </span>

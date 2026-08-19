@@ -109,9 +109,9 @@ export default function DashboardPage() {
 
               {/* Minimal System Badge */}
               <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono border"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>v1.0 • PRODUCTION</span>
+                <span className="font-semibold text-zinc-700 dark:text-zinc-300">v1.0 • PRODUCTION</span>
               </div>
             </div>
 
@@ -125,16 +125,16 @@ export default function DashboardPage() {
                   <div className="flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-mono"
                     style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span style={{ color: 'var(--text-primary)' }}>
+                    <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
                       {session.user.name || session.user.email?.split('@')[0]}
                     </span>
-                    <span className="text-[10px] px-1 rounded bg-zinc-800 text-zinc-300 font-bold">
+                    <span className="text-[10px] px-1 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold">
                       {planTier}
                     </span>
                   </div>
                   <button
                     onClick={() => signOut({ callbackUrl: '/' })}
-                    className="p-1.5 rounded text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition-colors"
+                    className="p-1.5 rounded text-zinc-500 hover:text-rose-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                     title="로그아웃"
                   >
                     <LogOut size={14} />
@@ -189,10 +189,10 @@ export default function DashboardPage() {
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
                 <button
                   onClick={() => setActiveTab('health-tab')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold transition-colors ${
                     activeTab === 'health-tab'
-                      ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                   }`}
                 >
                   <Radio size={13} />
@@ -202,10 +202,10 @@ export default function DashboardPage() {
 
                 <button
                   onClick={() => setActiveTab('server-tab')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold transition-colors ${
                     activeTab === 'server-tab'
-                      ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                   }`}
                 >
                   <Monitor size={13} />
@@ -217,13 +217,13 @@ export default function DashboardPage() {
               {activeTab === 'health-tab' && (
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
                   {/* Status Indicator Badges */}
-                  <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <div className="flex items-center gap-2 font-mono text-xs font-semibold">
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       {onlineCount} Online
                     </span>
                     {offlineCount > 0 && (
-                      <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                      <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                         {offlineCount} Down
                       </span>
@@ -255,19 +255,19 @@ export default function DashboardPage() {
             {activeTab === 'health-tab' ? (
               <div>
                 {isLoading ? (
-                  <div className="py-24 text-center font-mono text-xs text-zinc-500 animate-pulse">
+                  <div className="py-24 text-center font-mono text-xs text-zinc-500 dark:text-zinc-400 animate-pulse font-semibold">
                     [PROBING] 동기화된 가용성 메트릭스를 불러오는 중...
                   </div>
                 ) : targets.length === 0 ? (
                   <div className="instrument-card p-12 text-center max-w-md mx-auto my-12">
-                    <div className="w-10 h-10 rounded-lg border mx-auto mb-3 flex items-center justify-center text-zinc-400"
+                    <div className="w-10 h-10 rounded-lg border mx-auto mb-3 flex items-center justify-center text-zinc-600 dark:text-zinc-400"
                       style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface-elevated)' }}>
                       <Radio size={18} />
                     </div>
                     <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
                       감시 중인 대상이 없습니다
                     </h3>
-                    <p className="text-xs text-zinc-400 mb-5 font-normal">
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-5 font-normal">
                       서비스 URL을 등록하고 5초 단위 실시간 관제를 시작하세요.
                     </p>
                     <button
@@ -308,19 +308,19 @@ export default function DashboardPage() {
             PRECISION FOOTER
         ============================================================ */}
         <footer className="mt-24 pt-6 border-t flex flex-col sm:flex-row items-center justify-between text-xs font-mono gap-3"
-          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-zinc-400">watchdog-hq</span>
+          style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-400">
+            <span className="font-bold text-zinc-900 dark:text-zinc-200">watchdog-hq</span>
             <span>•</span>
             <span>Zero-Downtime Reliability Engine</span>
           </div>
 
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 text-emerald-500">
+          <div className="flex items-center gap-4 text-zinc-600 dark:text-zinc-400">
+            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
               <span className="beacon-dot beacon-online" />
               All Systems Operational
             </span>
-            <span className="text-zinc-600">|</span>
+            <span className="text-zinc-400 dark:text-zinc-600">|</span>
             <span>© 2026</span>
           </div>
         </footer>

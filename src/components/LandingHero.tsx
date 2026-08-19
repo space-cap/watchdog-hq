@@ -48,19 +48,18 @@ export function LandingHero() {
                 color: 'var(--text-secondary)'
               }}>
               <span className="beacon-dot beacon-online" />
-              <span>PROBE CLUSTER: 3 NODES ACTIVE (ICN, NRT, FRA)</span>
+              <span className="font-semibold text-zinc-700 dark:text-zinc-300">PROBE CLUSTER: 3 NODES ACTIVE (ICN, NRT, FRA)</span>
             </div>
 
             {/* Main Headline */}
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1]"
               style={{ color: 'var(--text-primary)' }}>
               장애를 고객보다<br />
-              <span className="text-emerald-500 dark:text-emerald-400">3초 먼저</span> 감지합니다.
+              <span className="text-emerald-600 dark:text-emerald-400">3초 먼저</span> 감지합니다.
             </h1>
 
             {/* Subtext */}
-            <p className="text-sm sm:text-base leading-relaxed max-w-xl font-normal"
-              style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-sm sm:text-base leading-relaxed max-w-xl font-normal text-zinc-600 dark:text-zinc-400">
               전 세계 분산 Go 노드가 밀리초 단위로 API와 웹 가용성을 검증합니다.
               서버 다운 즉시 엔지니어의 스마트폰 카카오 알림톡과 슬랙으로 진단 로그를 전송합니다.
             </p>
@@ -78,24 +77,23 @@ export function LandingHero() {
               {/* One-click CLI command box */}
               <div
                 onClick={handleCopy}
-                className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border font-mono text-xs cursor-pointer transition-all hover:border-zinc-500"
+                className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border font-mono text-xs cursor-pointer transition-all hover:border-zinc-400 dark:hover:border-zinc-500 shadow-sm"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)'
+                  borderColor: 'var(--border-subtle)'
                 }}
                 title="클릭하여 설치 명령어 복사"
               >
                 <div className="flex items-center gap-2 truncate">
-                  <span className="text-emerald-500">$</span>
-                  <span className="truncate text-zinc-300 dark:text-zinc-300">{installCmd}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">$</span>
+                  <span className="truncate text-zinc-800 dark:text-zinc-200 font-semibold">{installCmd}</span>
                 </div>
                 <button
                   type="button"
-                  className="shrink-0 p-1 rounded hover:bg-zinc-800 transition-colors"
+                  className="shrink-0 p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-zinc-600 dark:text-zinc-400"
                   aria-label="명령어 복사"
                 >
-                  {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                  {copied ? <Check size={14} className="text-emerald-600 dark:text-emerald-400" /> : <Copy size={14} />}
                 </button>
               </div>
             </div>
@@ -104,22 +102,22 @@ export function LandingHero() {
             <div className="pt-6 grid grid-cols-3 gap-4 border-t max-w-lg" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
                 <div className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>&lt; 3.0s</div>
-                <div className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>카카오 알림 전파</div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">카카오 알림 전파</div>
               </div>
               <div>
                 <div className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>8.2 MB</div>
-                <div className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>Go 싱글 바이너리</div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Go 싱글 바이너리</div>
               </div>
               <div>
                 <div className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>Zero-DB</div>
-                <div className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>토큰 기반 격리</div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">토큰 기반 격리</div>
               </div>
             </div>
           </div>
 
           {/* Right Column: Live Console + Real KakaoTalk Alert Overlay */}
           <div className="lg:col-span-5 relative">
-            {/* Terminal Window */}
+            {/* Terminal Window (Always Dark Terminal Style) */}
             <div className="terminal-window p-4 sm:p-5 font-mono text-[11px] leading-relaxed text-zinc-300">
               {/* Window Title Bar */}
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800/80">
@@ -128,7 +126,7 @@ export function LandingHero() {
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
                   <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
                 </div>
-                <span className="text-[10px] text-zinc-500 font-medium">watchdog-node-seoul-01 (Go v1.24)</span>
+                <span className="text-[10px] text-zinc-400 font-medium">watchdog-node-seoul-01 (Go v1.24)</span>
                 <span className="flex items-center gap-1 text-[10px] text-emerald-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   ONLINE
@@ -170,44 +168,43 @@ export function LandingHero() {
             </div>
 
             {/* KakaoTalk Real Alert Overlay Card */}
-            <div className="mt-4 sm:-mt-8 sm:ml-8 sm:w-[90%] instrument-card p-4 shadow-2xl border-l-4 border-l-amber-400 relative z-20">
+            <div className="mt-4 sm:-mt-8 sm:ml-8 sm:w-[90%] instrument-card p-4 shadow-xl border-l-4 border-l-amber-400 relative z-20">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-md bg-[#FEE500] text-black font-bold flex items-center justify-center text-[10px] shadow-sm">
+                  <div className="w-6 h-6 rounded-md bg-[#FEE500] text-black font-black flex items-center justify-center text-[10px] shadow-sm">
                     TALK
                   </div>
                   <div>
                     <h4 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
                       [watchdog-hq] 서비스 장애 경보
                     </h4>
-                    <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>카카오 알림톡 • 방금 전</span>
+                    <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">카카오 알림톡 • 방금 전</span>
                   </div>
                 </div>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                   CRITICAL
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-md text-[11px] space-y-1 font-mono mb-3"
-                style={{ backgroundColor: 'var(--bg-surface-elevated)', color: 'var(--text-secondary)' }}>
+              <div className="p-2.5 rounded-md text-[11px] space-y-1.5 font-mono mb-3 border border-zinc-200 dark:border-zinc-800"
+                style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
                 <div className="flex justify-between">
-                  <span>대상 시스템:</span>
-                  <span className="font-bold text-zinc-200">DB 내부 게이트웨이</span>
+                  <span className="text-zinc-600 dark:text-zinc-400">대상 시스템:</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100">DB 내부 게이트웨이</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>장애 코드:</span>
-                  <span className="text-rose-400 font-bold">502 Bad Gateway</span>
+                  <span className="text-zinc-600 dark:text-zinc-400">장애 코드:</span>
+                  <span className="text-rose-600 dark:text-rose-400 font-bold">502 Bad Gateway</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>감시 주기:</span>
-                  <span>5초 (Node: Seoul-01)</span>
+                  <span className="text-zinc-600 dark:text-zinc-400">감시 주기:</span>
+                  <span className="font-medium text-zinc-800 dark:text-zinc-200">5초 (Node: Seoul-01)</span>
                 </div>
               </div>
 
               <Link
                 href="/login"
-                className="w-full py-1.5 px-3 rounded text-[11px] font-bold text-center block transition-colors"
-                style={{ backgroundColor: 'var(--bg-muted)', color: 'var(--text-primary)' }}
+                className="btn-secondary w-full py-1.5 text-xs text-center block"
               >
                 관제 콘솔에서 즉시 확인하기 →
               </Link>
@@ -221,13 +218,13 @@ export function LandingHero() {
       ============================================================ */}
       <section className="max-w-7xl mx-auto">
         <div className="text-left mb-10 max-w-xl">
-          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-500 mb-2">
+          <div className="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
             01 / ARCHITECTURE
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
             개발자를 위한 군더더기 없는 설계
           </h2>
-          <p className="text-xs sm:text-sm mt-2 font-normal" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-xs sm:text-sm mt-2 font-normal text-zinc-600 dark:text-zinc-400">
             무거운 에이전트와 불필요한 설정은 배제했습니다. 초경량 싱글 바이너리로 1분 안에 구축합니다.
           </p>
         </div>
@@ -240,17 +237,16 @@ export function LandingHero() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
-                  <Cpu size={18} className="text-emerald-500" />
+                  <Cpu size={18} className="text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
-                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
                   CGO-FREE BINARY
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
                 메모리 8MB, CPU 점유율 0.05%
               </h3>
-              <p className="text-xs leading-relaxed max-w-md font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs leading-relaxed max-w-md font-normal text-zinc-600 dark:text-zinc-400">
                 Rust나 Node.js 런타임 없이 독립 실행되는 순수 Go 정적 컴파일 바이너리입니다.
                 서버 자원을 갉아먹지 않고 백그라운드 데몬으로 조용히 동작합니다.
               </p>
@@ -259,16 +255,16 @@ export function LandingHero() {
             {/* Micro Benchmark Visual */}
             <div className="mt-6 pt-4 border-t grid grid-cols-3 gap-2 text-left font-mono" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
-                <div className="text-[10px] text-zinc-500">Binary Size</div>
-                <div className="text-sm font-bold text-emerald-400">8.2 MB</div>
+                <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">Binary Size</div>
+                <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">8.2 MB</div>
               </div>
               <div>
-                <div className="text-[10px] text-zinc-500">RAM Usage</div>
-                <div className="text-sm font-bold text-zinc-200">12.4 MB</div>
+                <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">RAM Usage</div>
+                <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100">12.4 MB</div>
               </div>
               <div>
-                <div className="text-[10px] text-zinc-500">Startup Time</div>
-                <div className="text-sm font-bold text-zinc-200">14 ms</div>
+                <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">Startup Time</div>
+                <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100">14 ms</div>
               </div>
             </div>
           </div>
@@ -278,34 +274,33 @@ export function LandingHero() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
-                  <MessageSquare size={18} className="text-amber-400" />
+                  <MessageSquare size={18} className="text-amber-500 dark:text-amber-400" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
-                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
                   MULTI-CHANNEL
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
                 카카오 알림톡 & 슬랙 동시 호출
               </h3>
-              <p className="text-xs leading-relaxed font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs leading-relaxed font-normal text-zinc-600 dark:text-zinc-400">
                 이메일 알림은 늦습니다. 당직 엔지니어의 카카오톡과 팀 슬랙 채널로 HTTP 상태 코드와 에러 스택을 직발송합니다.
               </p>
             </div>
 
             {/* Channels List */}
-            <div className="mt-6 pt-4 border-t flex items-center justify-between text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="mt-6 pt-4 border-t flex items-center justify-between text-xs font-semibold" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <span className="font-semibold text-zinc-300">카카오 알림톡</span>
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <span className="text-zinc-800 dark:text-zinc-200">카카오 알림톡</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="font-semibold text-zinc-300">Slack</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span className="text-zinc-800 dark:text-zinc-200">Slack</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                <span className="font-semibold text-zinc-300">Discord</span>
+                <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                <span className="text-zinc-800 dark:text-zinc-200">Discord</span>
               </div>
             </div>
           </div>
@@ -315,23 +310,22 @@ export function LandingHero() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
-                  <ShieldCheck size={18} className="text-emerald-500" />
+                  <ShieldCheck size={18} className="text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
-                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
                   ZERO-TRUST
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
                 DB 접속 권한 제로
               </h3>
-              <p className="text-xs leading-relaxed font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs leading-relaxed font-normal text-zinc-600 dark:text-zinc-400">
                 원격 노드는 데이터베이스 접속 정보를 절대 갖지 않습니다.
                 단방향 토큰 인증(HMAC) API를 통해서만 수집 데이터를 전송합니다.
               </p>
             </div>
 
-            <div className="mt-4 text-[11px] font-mono text-zinc-500">
+            <div className="mt-4 text-[11px] font-mono font-semibold text-zinc-500 dark:text-zinc-400">
               SHA-256 Bearer Token Verification
             </div>
           </div>
@@ -341,34 +335,33 @@ export function LandingHero() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="p-2 rounded-lg" style={{ backgroundColor: 'var(--bg-muted)' }}>
-                  <Globe size={18} className="text-cyan-500" />
+                  <Globe size={18} className="text-cyan-600 dark:text-cyan-400" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border"
-                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-tertiary)' }}>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
                   MULTI-REGION
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
                 서울 • 도쿄 • 프랑크푸르트 분산 측정
               </h3>
-              <p className="text-xs leading-relaxed max-w-md font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs leading-relaxed max-w-md font-normal text-zinc-600 dark:text-zinc-400">
                 특정 IDC 장애로 인한 오탐을 방지하기 위해 복수 리전의 프로브 노드가 교차 검증을 거친 후 경보를 발행합니다.
               </p>
             </div>
 
             {/* Region Latency Preview */}
             <div className="mt-6 pt-4 border-t grid grid-cols-3 gap-2 font-mono text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center justify-between p-2 rounded bg-zinc-900/50">
-                <span className="text-zinc-400">ICN (Seoul)</span>
-                <span className="text-emerald-400 font-bold">4.2ms</span>
+              <div className="flex items-center justify-between p-2 rounded bg-zinc-100 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800">
+                <span className="text-zinc-700 dark:text-zinc-300 font-semibold">ICN (Seoul)</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">4.2ms</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded bg-zinc-900/50">
-                <span className="text-zinc-400">NRT (Tokyo)</span>
-                <span className="text-emerald-400 font-bold">28.1ms</span>
+              <div className="flex items-center justify-between p-2 rounded bg-zinc-100 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800">
+                <span className="text-zinc-700 dark:text-zinc-300 font-semibold">NRT (Tokyo)</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">28.1ms</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded bg-zinc-900/50">
-                <span className="text-zinc-400">FRA (Frankfurt)</span>
-                <span className="text-emerald-400 font-bold">142ms</span>
+              <div className="flex items-center justify-between p-2 rounded bg-zinc-100 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800">
+                <span className="text-zinc-700 dark:text-zinc-300 font-semibold">FRA (Frankfurt)</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">142ms</span>
               </div>
             </div>
           </div>
@@ -381,13 +374,13 @@ export function LandingHero() {
       ============================================================ */}
       <section className="max-w-7xl mx-auto">
         <div className="text-left mb-10 max-w-xl">
-          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-500 mb-2">
+          <div className="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">
             02 / TRANSPARENT PRICING
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
             규모에 맞는 합리적인 플랜
           </h2>
-          <p className="text-xs sm:text-sm mt-2 font-normal" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-xs sm:text-sm mt-2 font-normal text-zinc-600 dark:text-zinc-400">
             개인 프로젝트부터 엔터프라이즈 인프라까지 숨겨진 비용 없이 투명하게 제공합니다.
           </p>
         </div>
@@ -396,19 +389,19 @@ export function LandingHero() {
           {/* Plan 1: Free */}
           <div className="instrument-card p-6 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-mono font-bold uppercase text-zinc-500 mb-1">Developer</div>
+              <div className="text-xs font-mono font-bold uppercase text-zinc-500 dark:text-zinc-400 mb-1">Developer</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $0 <span className="text-xs font-normal text-zinc-500">/ forever</span>
+                $0 <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">/ forever</span>
               </div>
-              <p className="text-xs mb-6 font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs mb-6 font-normal text-zinc-600 dark:text-zinc-400">
                 개인 사이트 및 사이드 프로젝트 가용성 모니터링
               </p>
 
-              <div className="space-y-3 text-xs border-t pt-5 font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 감시 대상 2개</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 5분 점검 주기</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 슬랙 &amp; 디스코드 웹훅</div>
-                <div className="flex items-center gap-2.5 text-zinc-600 dark:text-zinc-600"><span className="w-3.5 text-center">—</span> 카카오 알림톡 미지원</div>
+              <div className="space-y-3 text-xs border-t pt-5 font-medium text-zinc-700 dark:text-zinc-300" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 감시 대상 2개</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 5분 점검 주기</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 슬랙 &amp; 디스코드 웹훅</div>
+                <div className="flex items-center gap-2.5 text-zinc-400 dark:text-zinc-600"><span className="w-3.5 text-center">—</span> 카카오 알림톡 미지원</div>
               </div>
             </div>
 
@@ -418,24 +411,24 @@ export function LandingHero() {
           </div>
 
           {/* Plan 2: Starter (Highlighted) */}
-          <div className="instrument-card p-6 flex flex-col justify-between relative border-2 border-emerald-500/80 dark:border-emerald-500/80">
+          <div className="instrument-card p-6 flex flex-col justify-between relative border-2 border-emerald-500/80 dark:border-emerald-500/80 shadow-md">
             <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500 text-black">
               MOST POPULAR
             </div>
             <div>
-              <div className="text-xs font-mono font-bold uppercase text-emerald-500 mb-1">Starter Team</div>
+              <div className="text-xs font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400 mb-1">Starter Team</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $5 <span className="text-xs font-normal text-zinc-500">/ month</span>
+                $5 <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">/ month</span>
               </div>
-              <p className="text-xs mb-6 font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs mb-6 font-normal text-zinc-600 dark:text-zinc-400">
                 실제 서비스 운영 중인 스타트업 및 소규모 팀
               </p>
 
-              <div className="space-y-3 text-xs border-t pt-5 font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 감시 대상 10개</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 1분 고속 점검 주기</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 카카오 알림톡 50건 / 월</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 슬랙 &amp; 디스코드 무제한</div>
+              <div className="space-y-3 text-xs border-t pt-5 font-semibold text-zinc-900 dark:text-zinc-100" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 감시 대상 10개</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 1분 고속 점검 주기</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 카카오 알림톡 50건 / 월</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 슬랙 &amp; 디스코드 무제한</div>
               </div>
             </div>
 
@@ -447,19 +440,19 @@ export function LandingHero() {
           {/* Plan 3: Pro */}
           <div className="instrument-card p-6 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-mono font-bold uppercase text-zinc-500 mb-1">Business</div>
+              <div className="text-xs font-mono font-bold uppercase text-zinc-500 dark:text-zinc-400 mb-1">Business</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $20 <span className="text-xs font-normal text-zinc-500">/ month</span>
+                $20 <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">/ month</span>
               </div>
-              <p className="text-xs mb-6 font-normal" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs mb-6 font-normal text-zinc-600 dark:text-zinc-400">
                 중단 없는 가용성이 필수적인 프로덕션 비즈니스
               </p>
 
-              <div className="space-y-3 text-xs border-t pt-5 font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 감시 대상 50개</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 30초 초고속 실시간 점검</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 카카오 알림톡 300건 / 월</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-500 shrink-0" /> 24/7 우선 기술 지원</div>
+              <div className="space-y-3 text-xs border-t pt-5 font-medium text-zinc-700 dark:text-zinc-300" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 감시 대상 50개</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 30초 초고속 실시간 점검</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 카카오 알림톡 300건 / 월</div>
+                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 24/7 우선 기술 지원</div>
               </div>
             </div>
 
@@ -479,7 +472,7 @@ export function LandingHero() {
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3" style={{ color: 'var(--text-primary)' }}>
             침묵하는 장애를 끝내세요.
           </h2>
-          <p className="text-xs sm:text-sm max-w-md mx-auto mb-8 font-normal" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-xs sm:text-sm max-w-md mx-auto mb-8 font-normal text-zinc-600 dark:text-zinc-400">
             3분 만에 설치하고, 서버 다운 시 가장 먼저 스마트폰으로 알림을 수신하세요.
           </p>
 
