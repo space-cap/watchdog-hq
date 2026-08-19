@@ -389,20 +389,32 @@ export function LandingHero() {
           {/* Plan 1: Free */}
           <div className="instrument-card p-6 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-mono font-bold uppercase text-zinc-500 dark:text-zinc-400 mb-1">Developer</div>
+              <div className="text-xs font-mono font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">Developer</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $0 <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">/ forever</span>
+                $0 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ forever</span>
               </div>
-              <p className="text-xs mb-6 font-normal text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 개인 사이트 및 사이드 프로젝트 가용성 모니터링
               </p>
 
-              <div className="space-y-3 text-xs border-t pt-5 font-medium text-zinc-700 dark:text-zinc-300" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 감시 대상 2개</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 5분 점검 주기</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 슬랙 &amp; 디스코드 웹훅</div>
-                <div className="flex items-center gap-2.5 text-zinc-400 dark:text-zinc-600"><span className="w-3.5 text-center">—</span> 카카오 알림톡 미지원</div>
-              </div>
+              <ul className="space-y-3 text-xs border-t pt-5 font-semibold text-zinc-900 dark:text-zinc-100" style={{ borderColor: 'var(--border-subtle)' }}>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>감시 대상 2개</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>5분 점검 주기</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>슬랙 &amp; 디스코드 웹훅</span>
+                </li>
+                <li className="flex items-center gap-2.5 text-zinc-400 dark:text-zinc-500 font-normal">
+                  <span className="w-3.5 text-center font-mono">—</span>
+                  <span>카카오 알림톡 미지원</span>
+                </li>
+              </ul>
             </div>
 
             <Link href="/register" className="btn-secondary w-full mt-8 text-center text-xs">
@@ -411,25 +423,37 @@ export function LandingHero() {
           </div>
 
           {/* Plan 2: Starter (Highlighted) */}
-          <div className="instrument-card p-6 flex flex-col justify-between relative border-2 border-emerald-500/80 dark:border-emerald-500/80 shadow-md">
+          <div className="instrument-card p-6 flex flex-col justify-between relative border-2 border-emerald-500/90 dark:border-emerald-500/80 shadow-md">
             <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500 text-black">
               MOST POPULAR
             </div>
             <div>
               <div className="text-xs font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400 mb-1">Starter Team</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $5 <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">/ month</span>
+                $5 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ month</span>
               </div>
-              <p className="text-xs mb-6 font-normal text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 실제 서비스 운영 중인 스타트업 및 소규모 팀
               </p>
 
-              <div className="space-y-3 text-xs border-t pt-5 font-semibold text-zinc-900 dark:text-zinc-100" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 감시 대상 10개</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 1분 고속 점검 주기</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 카카오 알림톡 50건 / 월</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 슬랙 &amp; 디스코드 무제한</div>
-              </div>
+              <ul className="space-y-3 text-xs border-t pt-5 font-bold text-zinc-950 dark:text-zinc-50" style={{ borderColor: 'var(--border-subtle)' }}>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>감시 대상 10개</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>1분 고속 점검 주기</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>카카오 알림톡 50건 / 월</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>슬랙 &amp; 디스코드 무제한</span>
+                </li>
+              </ul>
             </div>
 
             <Link href="/register" className="btn-primary w-full mt-8 text-center text-xs bg-emerald-500 hover:bg-emerald-400 text-black">
@@ -440,20 +464,32 @@ export function LandingHero() {
           {/* Plan 3: Pro */}
           <div className="instrument-card p-6 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-mono font-bold uppercase text-zinc-500 dark:text-zinc-400 mb-1">Business</div>
+              <div className="text-xs font-mono font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">Business</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $20 <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">/ month</span>
+                $20 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ month</span>
               </div>
-              <p className="text-xs mb-6 font-normal text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 중단 없는 가용성이 필수적인 프로덕션 비즈니스
               </p>
 
-              <div className="space-y-3 text-xs border-t pt-5 font-medium text-zinc-700 dark:text-zinc-300" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 감시 대상 50개</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 30초 초고속 실시간 점검</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 카카오 알림톡 300건 / 월</div>
-                <div className="flex items-center gap-2.5"><Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" /> 24/7 우선 기술 지원</div>
-              </div>
+              <ul className="space-y-3 text-xs border-t pt-5 font-semibold text-zinc-900 dark:text-zinc-100" style={{ borderColor: 'var(--border-subtle)' }}>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>감시 대상 50개</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>30초 초고속 실시간 점검</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>카카오 알림톡 300건 / 월</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span>24/7 우선 기술 지원</span>
+                </li>
+              </ul>
             </div>
 
             <Link href="/register" className="btn-secondary w-full mt-8 text-center text-xs">
