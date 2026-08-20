@@ -16,9 +16,9 @@
   --border-strong: rgba(255, 255, 255, 0.16);
   --border-highlight: rgba(255, 255, 255, 0.28);
   
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-tertiary: #71717a;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
   
   --accent-emerald: #10b981;
   --accent-rose: #f43f5e;
@@ -33,8 +33,11 @@
   --btn-primary-bg: #f4f4f5;
   --btn-primary-text: #09090b;
   --btn-secondary-bg: #18181b;
-  --btn-secondary-border: rgba(255, 255, 255, 0.12);
+  --btn-secondary-border: rgba(255, 255, 255, 0.16);
   --btn-secondary-text: #f4f4f5;
+
+  --pricing-text: #f8fafc;
+  --pricing-text-muted: #64748b;
 }
 
 /* Light Theme (Crisp High-Contrast White) */
@@ -48,9 +51,9 @@ html[data-theme="light"] {
   --border-strong: #cbd5e1;
   --border-highlight: #94a3b8;
   
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-tertiary: #64748b;
+  --text-primary: #020617;
+  --text-secondary: #1e293b;
+  --text-tertiary: #475569;
   
   --accent-emerald: #059669;
   --accent-rose: #e11d48;
@@ -62,11 +65,14 @@ html[data-theme="light"] {
   --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
   --glow-subtle: radial-gradient(circle at 50% 0%, rgba(5, 150, 105, 0.04) 0%, transparent 70%);
 
-  --btn-primary-bg: #0f172a;
+  --btn-primary-bg: #020617;
   --btn-primary-text: #ffffff;
   --btn-secondary-bg: #ffffff;
   --btn-secondary-border: #cbd5e1;
-  --btn-secondary-text: #0f172a;
+  --btn-secondary-text: #020617;
+
+  --pricing-text: #0f172a;
+  --pricing-text-muted: #94a3b8;
 }
 
 body {
@@ -112,6 +118,19 @@ h1, h2, h3, h4, .font-heading {
 
 .instrument-card:hover {
   border-color: var(--border-strong);
+}
+
+/* Pricing Feature Text - Guaranteed Maximum Contrast */
+.pricing-feature-text {
+  color: var(--pricing-text) !important;
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.pricing-feature-disabled {
+  color: var(--pricing-text-muted) !important;
+  font-weight: 500;
+  font-size: 0.8125rem;
 }
 
 /* Precision Action Button - 100% Contrast In All Themes */

@@ -397,22 +397,22 @@ export function LandingHero() {
                 개인 사이트 및 사이드 프로젝트 가용성 모니터링
               </p>
 
-              <ul className="space-y-3 text-xs border-t pt-5 font-semibold text-zinc-900 dark:text-zinc-100" style={{ borderColor: 'var(--border-subtle)' }}>
+              <ul className="space-y-3.5 text-xs border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>감시 대상 2개</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>감시 대상 2개</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>5분 점검 주기</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>5분 점검 주기</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>슬랙 &amp; 디스코드 웹훅</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>슬랙 &amp; 디스코드 웹훅</span>
                 </li>
-                <li className="flex items-center gap-2.5 text-zinc-400 dark:text-zinc-500 font-normal">
-                  <span className="w-3.5 text-center font-mono">—</span>
-                  <span>카카오 알림톡 미지원</span>
+                <li className="flex items-center gap-2.5">
+                  <span className="w-4 text-center font-mono text-zinc-400 dark:text-zinc-600 font-bold">—</span>
+                  <span className="pricing-feature-disabled" style={{ color: 'var(--pricing-text-muted)' }}>카카오 알림톡 미지원</span>
                 </li>
               </ul>
             </div>
@@ -436,22 +436,22 @@ export function LandingHero() {
                 실제 서비스 운영 중인 스타트업 및 소규모 팀
               </p>
 
-              <ul className="space-y-3 text-xs border-t pt-5 font-bold text-zinc-950 dark:text-zinc-50" style={{ borderColor: 'var(--border-subtle)' }}>
+              <ul className="space-y-3.5 text-xs border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>감시 대상 10개</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>감시 대상 10개</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>1분 고속 점검 주기</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>1분 고속 점검 주기</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>카카오 알림톡 50건 / 월</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>카카오 알림톡 50건 / 월</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>슬랙 &amp; 디스코드 무제한</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>슬랙 &amp; 디스코드 무제한</span>
                 </li>
               </ul>
             </div>
@@ -472,22 +472,22 @@ export function LandingHero() {
                 중단 없는 가용성이 필수적인 프로덕션 비즈니스
               </p>
 
-              <ul className="space-y-3 text-xs border-t pt-5 font-semibold text-zinc-900 dark:text-zinc-100" style={{ borderColor: 'var(--border-subtle)' }}>
+              <ul className="space-y-3.5 text-xs border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>감시 대상 50개</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>감시 대상 50개</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>30초 초고속 실시간 점검</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>30초 초고속 실시간 점검</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>카카오 알림톡 300건 / 월</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>카카오 알림톡 300건 / 월</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span>24/7 우선 기술 지원</span>
+                  <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>24/7 우선 기술 지원</span>
                 </li>
               </ul>
             </div>
