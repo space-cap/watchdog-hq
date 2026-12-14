@@ -5,6 +5,7 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Activity, ShieldCheck, Terminal, AlertTriangle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -102,11 +103,8 @@ export default function LoginPage() {
           
           {/* Header */}
           <div>
-            <div className="flex items-center gap-2 mb-2 lg:hidden">
-              <div className="w-6 h-6 rounded bg-zinc-900 dark:bg-zinc-100 text-zinc-100 dark:text-zinc-900 flex items-center justify-center font-bold text-xs">
-                W
-              </div>
-              <span className="font-heading font-bold text-sm">watchdog-hq</span>
+            <div className="mb-2 lg:hidden">
+              <BrandLogo size="sm" wordmarkClassName="font-heading font-bold text-sm" />
             </div>
             <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
               콘솔 로그인

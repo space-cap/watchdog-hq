@@ -11,6 +11,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { LandingHero } from '@/components/LandingHero';
 import { AgentMonitorTab } from '@/components/AgentMonitorTab';
 import { MobileMenu } from '@/components/MobileMenu';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export default function DashboardPage() {
   const { data: session, status: authStatus } = useSession();
@@ -98,20 +99,14 @@ export default function DashboardPage() {
             
             {/* Left: Brand Identity */}
             <div className="flex items-center gap-3">
-              <Link href="/" className="flex items-center gap-2 font-mono text-sm font-bold tracking-tight">
-                <div className="w-6 h-6 rounded bg-zinc-900 text-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 flex items-center justify-center font-bold text-xs shadow-sm">
-                  W
-                </div>
-                <span className="font-heading font-bold text-base" style={{ color: 'var(--text-primary)' }}>
-                  watchdog-hq
-                </span>
+              <Link href="/" className="flex items-center">
+                <BrandLogo size="sm" />
               </Link>
 
               {/* Minimal System Badge */}
-              <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono border"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="font-semibold text-zinc-700 dark:text-zinc-300">v1.0 • PRODUCTION</span>
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono border bg-zinc-100 border-zinc-300 text-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                <span className="font-semibold tracking-tight">v1.0 • PRODUCTION</span>
               </div>
             </div>
 
@@ -310,7 +305,7 @@ export default function DashboardPage() {
         <footer className="mt-24 pt-6 border-t flex flex-col sm:flex-row items-center justify-between text-xs font-mono gap-3"
           style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-400">
-            <span className="font-bold text-zinc-900 dark:text-zinc-200">watchdog-hq</span>
+            <span className="font-bold text-zinc-900 dark:text-zinc-200">watchdog</span>
             <span>•</span>
             <span>Zero-Downtime Reliability Engine</span>
           </div>

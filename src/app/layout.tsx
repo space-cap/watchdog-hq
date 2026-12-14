@@ -16,7 +16,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'watchdog-hq — Developer-First 가용성 & Uptime 관제 플랫폼',
+  title: 'watchdog — Developer-First 가용성 & Uptime 관제 플랫폼',
   description: '전 세계 분산 Go 노드 기반의 초경량 가용성 모니터링 및 카카오 알림톡 장애 전파 시스템',
 };
 

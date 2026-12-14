@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -56,13 +57,8 @@ export default function RegisterPage() {
       <div className="theme-card w-full max-w-md p-8 relative shadow-2xl">
         {/* Header Logo */}
         <div className="text-center mb-6">
-          <Link href="/" className="inline-flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-600 to-blue-700 flex items-center justify-center text-white font-black text-xl shadow-md">
-              W
-            </div>
-            <span className="font-heading text-2xl font-black tracking-tight theme-text-main">
-              watchdog-hq
-            </span>
+          <Link href="/" className="inline-flex items-center mb-2">
+            <BrandLogo size="lg" wordmarkClassName="font-heading text-2xl font-black tracking-tight" />
           </Link>
           <p className="text-xs font-semibold theme-text-sub">
             무료(Free) 플랜으로 실시간 가용성 관제를 시작하세요
