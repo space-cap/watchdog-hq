@@ -78,9 +78,9 @@ export async function POST(request: NextRequest) {
     try {
       const rows = await queryDB<any>(
         `INSERT INTO health_targets (user_id, name, url, interval_seconds, timeout_seconds, is_active)
-         VALUES ($1, $2, $3, $4, $5, 1)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING id`,
-        [auth.userId, name, url, interval, timeout]
+        [auth.userId, name, url, interval, timeout, true]
       );
       if (rows && rows[0]) {
         memoryStore.addTarget(name, url, interval, timeout);

@@ -195,16 +195,17 @@ export async function dispatchAlerts(
 
   let channels: any[] = [];
 
-  // Query channels from DB (SQLite-compatible: is_verified = 1 or true)
+  // Query channels from DB (boolean param works on both PostgreSQL and SQLite)
   try {
     if (userId) {
       channels = await queryDB(
-        'SELECT channel_type, destination FROM alert_channels WHERE user_id = $1 AND (is_verified = 1 OR is_verified = true)',
-        [userId]
+        'SELECT channel_type, destination FROM alert_channels WHERE user_id = $1 AND is_verified = $2',
+        [userId, true]
       );
     } else {
       channels = await queryDB(
-        'SELECT channel_type, destination FROM alert_channels WHERE (is_verified = 1 OR is_verified = true)'
+        'SELECT channel_type, destination FROM alert_channels WHERE is_verified = $1',
+        [true]
       );
     }
 

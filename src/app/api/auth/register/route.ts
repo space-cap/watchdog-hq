@@ -40,8 +40,8 @@ export async function POST(request: NextRequest) {
 
     // Insert user into DB
     const newUsers = await queryDB<any>(
-      'INSERT INTO users (email, name, password, password_hash) VALUES ($1, $2, $3, $4) RETURNING id, email, name',
-      [normalizedEmail, name || normalizedEmail.split('@')[0], hashedPassword, hashedPassword]
+      'INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id, email, name',
+      [normalizedEmail, name || normalizedEmail.split('@')[0], hashedPassword]
     );
 
     if (newUsers && newUsers[0]) {
