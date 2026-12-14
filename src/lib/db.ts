@@ -6,10 +6,11 @@ const DB_TYPE = (process.env.DATABASE_TYPE || (process.env.NODE_ENV === 'product
 
 // PostgreSQL Connection Pool (Used in production or when DATABASE_TYPE=postgres)
 const connectionString = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_vpI7DBm0oRew@ep-young-breeze-aoz29ou7.c-2.ap-southeast-1.aws.neon.tech:5432/watchdogdb?sslmode=require';
+const isSslDisabled = connectionString.includes('sslmode=disable');
 
 export const pool = new Pool({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: isSslDisabled ? false : { rejectUnauthorized: false },
   max: 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
