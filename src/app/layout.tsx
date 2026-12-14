@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   description: '전 세계 분산 Go 노드 기반의 초경량 가용성 모니터링 및 카카오 알림톡 장애 전파 시스템',
 };
 
+const themeInitScript = `(function(){try{var t=localStorage.getItem('watchdog_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -27,6 +29,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={`${outfit.variable} ${inter.variable}`} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="relative min-h-screen">
         {/* Subtle Tech Grid Background */}
         <div className="tech-grid-bg fixed inset-0 pointer-events-none z-0 opacity-40 dark:opacity-60" />
