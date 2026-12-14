@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { DashboardClient } from '@/components/DashboardClient';
 import { LandingHero } from '@/components/LandingHero';
+import { JsonLd } from '@/components/JsonLd';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
 
@@ -19,12 +20,15 @@ export default async function HomePage() {
     session?.user?.name || session?.user?.email?.split('@')[0] || null;
 
   return (
-    <DashboardClient
-      initialHasSession={initialHasSession}
-      initialIsAdmin={initialIsAdmin}
-      initialPlanTier={initialPlanTier}
-      initialUserName={initialUserName}
-      landingSlot={<LandingHero />}
-    />
+    <>
+      <JsonLd />
+      <DashboardClient
+        initialHasSession={initialHasSession}
+        initialIsAdmin={initialIsAdmin}
+        initialPlanTier={initialPlanTier}
+        initialUserName={initialUserName}
+        landingSlot={<LandingHero />}
+      />
+    </>
   );
 }

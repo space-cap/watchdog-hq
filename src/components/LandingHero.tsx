@@ -9,6 +9,8 @@ import {
   Cpu,
 } from 'lucide-react';
 import { CopyCommandButton } from '@/components/CopyCommandButton';
+import { LandingCompare } from '@/components/LandingCompare';
+import { LandingFaq } from '@/components/LandingFaq';
 
 export function LandingHero() {
   const installCmd = 'curl -fsSL https://get.watchdog.co.kr/agent.sh | sh';
@@ -463,7 +465,17 @@ export function LandingHero() {
       </section>
 
       {/* ============================================================
-          4. TERMINAL ACTION FOOTER (Engineers First)
+          4. COMPARISON TABLE (GEO Entity & Alternative Benchmark)
+      ============================================================ */}
+      <LandingCompare />
+
+      {/* ============================================================
+          5. ANSWER-FIRST FAQ SECTION (AEO Structured Q&A)
+      ============================================================ */}
+      <LandingFaq />
+
+      {/* ============================================================
+          6. TERMINAL ACTION FOOTER (Engineers First)
       ============================================================ */}
       <section className="max-w-4xl mx-auto">
         <div className="instrument-card p-8 sm:p-12 text-center relative overflow-hidden"

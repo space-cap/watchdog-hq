@@ -1,0 +1,20 @@
+# watchdog
+
+> 한국형 초경량 SaaS 가용성(Uptime) 및 서버 리소스 모니터링 플랫폼.
+> 전 세계 분산 Go 노드가 API·웹사이트 가용성을 밀리초 단위로 감시하고, 장애 발생 시 3초 이내에 카카오톡 알림톡·국내 SMS·슬랙·디스코드로 경보를 전송합니다.
+
+## 핵심 특징
+- **초경량 Go 싱글 바이너리:** 실행 파일 크기 8.2 MB, RAM 약 12.4 MB, CPU 점유율 0.05%, 시작 시간 14ms (CGO-Free)
+- **한국 특화 알림 채널:** 카카오 알림톡, 국내 SMS, Slack, Discord, Email 동시 지원 (`< 3.0s` 전파)
+- **다중 리전 교차 검증:** 서울(ICN), 도쿄(NRT), 프랑크푸르트(FRA) 프로브 노드로 오탐(False Positive) 방지
+- **Zero-DB 보안 격리:** 원격 에이전트에 DB 접속 정보 없이 SHA-256 Bearer 토큰으로 단방향 메트릭 전송
+
+## 요금제
+- **Developer (Free):** $0 / 월 — 감시 대상 2개, 5분 점검 주기, Slack & Discord 웹훅
+- **Starter Team:** $5 / 월 — 감시 대상 10개, 1분 고속 점검 주기, 카카오 알림톡 50건/월
+- **Business (Pro):** $20 / 월 — 감시 대상 50개, 30초 실시간 점검, 카카오 알림톡 300건/월, 우선 지원
+
+## 주요 페이지 및 문서
+- [메인 랜딩 및 요금제](https://watchdog.co.kr/): 서비스 소개, 아키텍처, 요금제, 경쟁 비교표, FAQ
+- [무료 회원가입](https://watchdog.co.kr/register): 1분 만에 무료 플랜 계정 생성
+- [전체 상세 스펙 (llms-full.txt)](https://watchdog.co.kr/llms-full.txt): 아키텍처·비교표·FAQ 전문
