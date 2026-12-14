@@ -59,3 +59,10 @@ watchdog 에이전트는 런타임 의존성이 없는 CGO-Free Go 정적 컴파
 
 ### Q. 원격 모니터링 노드에 데이터베이스 접속 정보를 저장해야 하나요?
 아니요. watchdog은 Zero-DB 보안 격리 아키텍처를 채택하여 원격 에이전트나 프로브 노드에 데이터베이스 비밀번호를 저장하지 않으며, SHA-256 Bearer 토큰 인증 API를 통해서만 단방향으로 메트릭을 전송합니다.
+
+---
+
+## 5. 가이드 및 비교 문서 URL
+- Go 모니터링 에이전트 설치 가이드: https://watchdog.co.kr/docs/agent-install
+- 카카오 알림톡 · 슬랙 웹훅 연동 가이드: https://watchdog.co.kr/docs/kakao-alert-setup
+- UptimeRobot 한국형 대안 비교: https://watchdog.co.kr/alternatives/uptimerobot

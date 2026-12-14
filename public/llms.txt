@@ -16,5 +16,8 @@
 
 ## 주요 페이지 및 문서
 - [메인 랜딩 및 요금제](https://watchdog.co.kr/): 서비스 소개, 아키텍처, 요금제, 경쟁 비교표, FAQ
+- [Go 에이전트 1분 설치 가이드](https://watchdog.co.kr/docs/agent-install): Linux · Windows 에이전트 설치 및 토큰 인증 방법
+- [카카오 알림톡 · 슬랙 연동 가이드](https://watchdog.co.kr/docs/kakao-alert-setup): 3초 이내 멀티채널 장애 알림 설정 방법
+- [UptimeRobot 한국형 대안 비교](https://watchdog.co.kr/alternatives/uptimerobot): UptimeRobot 대비 기능·알림·요금 비교
 - [무료 회원가입](https://watchdog.co.kr/register): 1분 만에 무료 플랜 계정 생성
 - [전체 상세 스펙 (llms-full.txt)](https://watchdog.co.kr/llms-full.txt): 아키텍처·비교표·FAQ 전문

@@ -335,7 +335,17 @@ export function DashboardClient({
             <span>Zero-Downtime Reliability Engine</span>
           </div>
 
-          <div className="flex items-center gap-4 text-zinc-600 dark:text-zinc-400">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-zinc-600 dark:text-zinc-400">
+            <Link href="/docs/agent-install" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+              에이전트 설치
+            </Link>
+            <Link href="/docs/kakao-alert-setup" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+              알림톡 연동
+            </Link>
+            <Link href="/alternatives/uptimerobot" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+              UptimeRobot 비교
+            </Link>
+            <span className="hidden sm:inline text-zinc-400 dark:text-zinc-600">|</span>
             <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
               <span className="beacon-dot beacon-online" />
               All Systems Operational
