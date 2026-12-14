@@ -1,34 +1,17 @@
-'use client';
-
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
-  Terminal,
   Check,
-  Copy,
-  Zap,
   ArrowRight,
   ShieldCheck,
-  Server,
   MessageSquare,
-  Activity,
   Globe,
-  Bell,
   Cpu,
-  CheckCircle2,
-  AlertOctagon,
-  Clock
 } from 'lucide-react';
+import { CopyCommandButton } from '@/components/CopyCommandButton';
 
 export function LandingHero() {
-  const [copied, setCopied] = useState(false);
   const installCmd = 'curl -fsSL https://get.watchdog.co.kr/agent.sh | sh';
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(installCmd);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <div className="space-y-24 sm:space-y-32 pb-24">
@@ -75,27 +58,7 @@ export function LandingHero() {
               </Link>
 
               {/* One-click CLI command box */}
-              <div
-                onClick={handleCopy}
-                className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border font-mono text-xs cursor-pointer transition-all hover:border-zinc-400 dark:hover:border-zinc-500 shadow-sm"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)'
-                }}
-                title="클릭하여 설치 명령어 복사"
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">$</span>
-                  <span className="truncate text-zinc-800 dark:text-zinc-200 font-semibold">{installCmd}</span>
-                </div>
-                <button
-                  type="button"
-                  className="shrink-0 p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-zinc-600 dark:text-zinc-400"
-                  aria-label="명령어 복사"
-                >
-                  {copied ? <Check size={14} className="text-emerald-600 dark:text-emerald-400" /> : <Copy size={14} />}
-                </button>
-              </div>
+              <CopyCommandButton command={installCmd} />
             </div>
 
             {/* Engineering Highlights */}
@@ -176,7 +139,7 @@ export function LandingHero() {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
-                      [watchdog-hq] 서비스 장애 경보
+                      [watchdog] 서비스 장애 경보
                     </h4>
                     <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">카카오 알림톡 • 방금 전</span>
                   </div>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Outfit, Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site-config';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -16,8 +17,54 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'watchdog — Developer-First 가용성 & Uptime 관제 플랫폼',
-  description: '전 세계 분산 Go 노드 기반의 초경량 가용성 모니터링 및 카카오 알림톡 장애 전파 시스템',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'watchdog',
+    '서버 모니터링',
+    'API 헬스체크',
+    '가용성 모니터링',
+    'Uptime 모니터링',
+    '카카오 알림톡 장애 알림',
+    '실시간 장애 관제',
+    '슬랙 장애 알림',
+    'Go 모니터링 에이전트',
+  ],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'ko_KR',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-snippet': -1,
+      'max-image-preview': 'large',
+      'max-video-preview': -1,
+    },
+  },
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem('watchdog_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`;
