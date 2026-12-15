@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { queryDB, memoryStore } from '@/lib/db';
+import { getPlanPolicy } from '@/lib/plan-policy';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
 
@@ -51,23 +52,33 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const interval = parseInt(interval_seconds) || 5;
+    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    const interval = parseInt(interval_seconds) || policy.defaultIntervalSeconds;
     const timeout = parseInt(timeout_seconds) || 2;
 
-    // Check Plan limits if not admin
+    if (interval < policy.minIntervalSeconds) {
+      return NextResponse.json(
+        {
+          error: 'Forbidden',
+          message: `${policy.planName} 플랜의 최소 점검 주기는 ${policy.minIntervalSeconds}초입니다. 더 짧은 주기를 원하시면 플랜을 업그레이드해 주세요.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    // Check Plan target count limits if not admin
     if (!auth.isAdmin && auth.userId) {
       const existingTargets = await queryDB<any>(
         'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1',
         [auth.userId]
       );
       const currentCount = existingTargets && existingTargets[0] ? parseInt(existingTargets[0].count) : 0;
-      const maxLimit = auth.planTier === 'Professional' ? 50 : auth.planTier === 'Starter' ? 10 : 2;
 
-      if (currentCount >= maxLimit) {
+      if (currentCount >= policy.maxTargets) {
         return NextResponse.json(
           {
             error: 'Forbidden',
-            message: `${auth.planTier} 플랜의 최대 타겟 등록 한도(${maxLimit}개)를 초과했습니다. 플랜을 업그레이드해 주세요.`,
+            message: `${policy.planName} 플랜의 최대 타겟 등록 한도(${policy.maxTargets}개)를 초과했습니다. 플랜을 업그레이드해 주세요.`,
           },
           { status: 403 }
         );

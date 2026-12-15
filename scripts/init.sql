@@ -62,3 +62,16 @@ CREATE TABLE IF NOT EXISTS health_logs (
 
 -- Composite Index for fast dashboard history queries
 CREATE INDEX IF NOT EXISTS idx_health_logs_target_time ON health_logs(target_id, timestamp DESC);
+
+-- 6. Hourly Aggregated Health Stats Table (Long-term downsampled analytics)
+CREATE TABLE IF NOT EXISTS health_hourly_stats (
+    target_id BIGINT NOT NULL REFERENCES health_targets(id) ON DELETE CASCADE,
+    bucket_hour TIMESTAMP WITH TIME ZONE NOT NULL,
+    total_checks INTEGER NOT NULL DEFAULT 0,
+    success_checks INTEGER NOT NULL DEFAULT 0,
+    sum_latency_ms BIGINT NOT NULL DEFAULT 0,
+    max_latency_ms INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (target_id, bucket_hour)
+);
+
+CREATE INDEX IF NOT EXISTS idx_health_hourly_stats_bucket ON health_hourly_stats(bucket_hour DESC);

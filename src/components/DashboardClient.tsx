@@ -373,6 +373,8 @@ export function DashboardClient({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={fetchStatus}
+        planTier={planTier}
+        isAdmin={isAdmin && !hasSessionUser}
       />
       <AlertSettingsModal
         isOpen={isAlertModalOpen}

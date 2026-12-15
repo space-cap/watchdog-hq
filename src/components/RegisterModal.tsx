@@ -1,24 +1,41 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { getPlanPolicy } from '@/lib/plan-policy';
 
 interface RegisterModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  planTier?: string;
+  isAdmin?: boolean;
 }
+
+const INTERVAL_OPTIONS = [
+  { value: 300, label: '300초 (5분 · Free)' },
+  { value: 60, label: '60초 (1분 · Starter+)' },
+  { value: 30, label: '30초 (Business+)' },
+  { value: 5, label: '5초 (Admin 전용)' },
+];
 
 export const RegisterModal: React.FC<RegisterModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  planTier = 'Free',
+  isAdmin = false,
 }) => {
+  const policy = getPlanPolicy(planTier, isAdmin);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
-  const [interval, setInterval] = useState(5);
+  const [interval, setInterval] = useState(policy.defaultIntervalSeconds);
   const [timeout, setTimeout] = useState(2);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setInterval(policy.defaultIntervalSeconds);
+  }, [policy.defaultIntervalSeconds]);
 
   if (!isOpen) return null;
 
@@ -49,7 +66,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
       // Reset form
       setName('');
       setUrl('');
-      setInterval(5);
+      setInterval(policy.defaultIntervalSeconds);
       setTimeout(2);
       onSuccess();
       onClose();
@@ -126,11 +143,19 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 onChange={(e) => setInterval(Number(e.target.value))}
                 className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 transition-colors"
               >
-                <option value={5}>5초 (Free 기본)</option>
-                <option value={10}>10초</option>
-                <option value={30}>30초</option>
-                <option value={60}>60초 (1분)</option>
+                {INTERVAL_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    disabled={opt.value < policy.minIntervalSeconds}
+                  >
+                    {opt.label}
+                  </option>
+                ))}
               </select>
+              <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                현재 {policy.planName} 플랜 최소 주기: {policy.minIntervalSeconds}초
+              </p>
             </div>
 
             <div>

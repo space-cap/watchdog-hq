@@ -77,6 +77,15 @@ async function initSqliteTables() {
         is_active INTEGER DEFAULT 1,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
+      `CREATE TABLE IF NOT EXISTS health_hourly_stats (
+        target_id INTEGER NOT NULL,
+        bucket_hour TEXT NOT NULL,
+        total_checks INTEGER NOT NULL DEFAULT 0,
+        success_checks INTEGER NOT NULL DEFAULT 0,
+        sum_latency_ms INTEGER NOT NULL DEFAULT 0,
+        max_latency_ms INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (target_id, bucket_hour)
+      );`,
     ]);
 
     isSqliteInitialized = true;

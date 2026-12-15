@@ -52,8 +52,120 @@ async function hydrateMissingStatusCache(targetIds: number[]): Promise<void> {
   }
 }
 
+interface NormalizedReport {
+  targetId: number;
+  statusCode: number | null;
+  latencyMs: number;
+  isSuccess: boolean;
+  errorMessage: string;
+  timestamp: Date;
+}
+
+function getBucketHourUtc(date: Date): Date {
+  return new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      date.getUTCHours(),
+      0,
+      0,
+      0
+    )
+  );
+}
+
+async function rollupHourlyStats(normalized: NormalizedReport[]): Promise<void> {
+  const buckets = new Map<
+    string,
+    {
+      targetId: number;
+      bucketHour: Date;
+      totalChecks: number;
+      successChecks: number;
+      sumLatencyMs: number;
+      maxLatencyMs: number;
+    }
+  >();
+
+  for (const row of normalized) {
+    const bucketHour = getBucketHourUtc(row.timestamp);
+    const key = `${row.targetId}:${bucketHour.toISOString()}`;
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.totalChecks += 1;
+      if (row.isSuccess) existing.successChecks += 1;
+      existing.sumLatencyMs += row.latencyMs;
+      if (row.latencyMs > existing.maxLatencyMs) existing.maxLatencyMs = row.latencyMs;
+    } else {
+      buckets.set(key, {
+        targetId: row.targetId,
+        bucketHour,
+        totalChecks: 1,
+        successChecks: row.isSuccess ? 1 : 0,
+        sumLatencyMs: row.latencyMs,
+        maxLatencyMs: row.latencyMs,
+      });
+    }
+  }
+
+  const aggList = Array.from(buckets.values());
+  if (aggList.length === 0) return;
+
+  if (DB_TYPE === 'postgres') {
+    await pool.query(
+      `INSERT INTO health_hourly_stats (
+         target_id, bucket_hour, total_checks, success_checks, sum_latency_ms, max_latency_ms
+       )
+       SELECT * FROM UNNEST(
+         $1::bigint[],
+         $2::timestamptz[],
+         $3::int[],
+         $4::int[],
+         $5::bigint[],
+         $6::int[]
+       )
+       ON CONFLICT (target_id, bucket_hour) DO UPDATE SET
+         total_checks = health_hourly_stats.total_checks + EXCLUDED.total_checks,
+         success_checks = health_hourly_stats.success_checks + EXCLUDED.success_checks,
+         sum_latency_ms = health_hourly_stats.sum_latency_ms + EXCLUDED.sum_latency_ms,
+         max_latency_ms = GREATEST(health_hourly_stats.max_latency_ms, EXCLUDED.max_latency_ms)`,
+      [
+        aggList.map((a) => a.targetId),
+        aggList.map((a) => a.bucketHour),
+        aggList.map((a) => a.totalChecks),
+        aggList.map((a) => a.successChecks),
+        aggList.map((a) => a.sumLatencyMs),
+        aggList.map((a) => a.maxLatencyMs),
+      ]
+    );
+    return;
+  }
+
+  for (const agg of aggList) {
+    await queryDB(
+      `INSERT INTO health_hourly_stats (
+         target_id, bucket_hour, total_checks, success_checks, sum_latency_ms, max_latency_ms
+       ) VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT(target_id, bucket_hour) DO UPDATE SET
+         total_checks = total_checks + excluded.total_checks,
+         success_checks = success_checks + excluded.success_checks,
+         sum_latency_ms = sum_latency_ms + excluded.sum_latency_ms,
+         max_latency_ms = MAX(max_latency_ms, excluded.max_latency_ms)`,
+      [
+        agg.targetId,
+        agg.bucketHour.toISOString(),
+        agg.totalChecks,
+        agg.successChecks,
+        agg.sumLatencyMs,
+        agg.maxLatencyMs,
+      ]
+    );
+  }
+}
+
 async function persistReportsBatch(reports: ReportItem[]): Promise<boolean> {
-  const normalized = reports.map((item) => ({
+  const normalized: NormalizedReport[] = reports.map((item) => ({
     targetId: Number(item.target_id),
     statusCode: item.status_code ? Number(item.status_code) : null,
     latencyMs: item.latency_ms ? Number(item.latency_ms) : 0,
@@ -91,6 +203,7 @@ async function persistReportsBatch(reports: ReportItem[]): Promise<boolean> {
         normalized.map((r) => r.timestamp),
       ]
     );
+    await rollupHourlyStats(normalized);
     return true;
   }
 
@@ -108,6 +221,7 @@ async function persistReportsBatch(reports: ReportItem[]): Promise<boolean> {
       ]
     );
   }
+  await rollupHourlyStats(normalized);
   return true;
 }
 
