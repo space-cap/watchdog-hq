@@ -8,7 +8,8 @@
     "start": "next start -p 3088",
     "lint": "eslint",
     "db:partitions": "node --env-file=.env.local scripts/manage_partitions.mjs",
-    "ops:grant-admin": "node --env-file=.env.local scripts/grant_admin.mjs"
+    "ops:grant-admin": "node --env-file=.env.local scripts/grant_admin.mjs",
+    "test:ops": "node --env-file=.env.local scripts/verify_ops_security.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",
