@@ -40,6 +40,7 @@ async function initSqliteTables() {
         password TEXT,
         password_hash TEXT,
         name TEXT,
+        role TEXT DEFAULT 'user',
         plan_tier TEXT DEFAULT 'Free',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
@@ -86,14 +87,30 @@ async function initSqliteTables() {
         max_latency_ms INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (target_id, bucket_hour)
       );`,
+      `CREATE TABLE IF NOT EXISTS admin_audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        admin_user_id TEXT,
+        admin_email TEXT NOT NULL,
+        action TEXT NOT NULL,
+        target_type TEXT NOT NULL,
+        target_id TEXT,
+        detail TEXT,
+        ip_address TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );`,
     ]);
 
     isSqliteInitialized = true;
     console.log('✅ Local SQLite database (watchdog.db) initialized successfully.');
 
-    // Migration helper for existing watchdog.db files created before password_hash was added
+    // Migration helpers for existing watchdog.db files
     try {
       await sqliteClient.execute('ALTER TABLE users ADD COLUMN password_hash TEXT;');
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user';");
     } catch {
       // Column already exists
     }

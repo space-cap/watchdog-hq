@@ -8,8 +8,11 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE NOT NULL,
     name VARCHAR(100),
     password_hash VARCHAR(255),
+    role VARCHAR(20) NOT NULL DEFAULT 'user',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'user';
 
 -- 2. Subscriptions Table
 CREATE TABLE IF NOT EXISTS subscriptions (
@@ -75,3 +78,18 @@ CREATE TABLE IF NOT EXISTS health_hourly_stats (
 );
 
 CREATE INDEX IF NOT EXISTS idx_health_hourly_stats_bucket ON health_hourly_stats(bucket_hour DESC);
+
+-- 7. Admin Audit Logs Table (Immutable operator action trail)
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    admin_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    admin_email VARCHAR(255) NOT NULL,
+    action VARCHAR(100) NOT NULL,
+    target_type VARCHAR(50) NOT NULL,
+    target_id VARCHAR(100),
+    detail JSONB,
+    ip_address VARCHAR(64),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created ON admin_audit_logs(created_at DESC);

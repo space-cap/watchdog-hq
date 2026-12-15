@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
           'Google-Extended',
         ],
         allow: ['/'],
-        disallow: ['/api/'],
+        disallow: ['/api/', '/ops/'],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
