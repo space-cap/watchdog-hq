@@ -33,6 +33,7 @@ export function DashboardClient({
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTarget, setEditingTarget] = useState<HealthStatusTarget | null>(null);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -258,7 +259,10 @@ export function DashboardClient({
                       <span className="hidden sm:inline">알림 설정</span>
                     </button>
                     <button
-                      onClick={() => setIsModalOpen(true)}
+                      onClick={() => {
+                        setEditingTarget(null);
+                        setIsModalOpen(true);
+                      }}
                       className="btn-primary py-1.5 px-3 text-xs"
                     >
                       <Plus size={13} />
@@ -291,7 +295,10 @@ export function DashboardClient({
                       서비스 URL을 등록하고 5초 단위 실시간 관제를 시작하세요.
                     </p>
                     <button
-                      onClick={() => setIsModalOpen(true)}
+                      onClick={() => {
+                        setEditingTarget(null);
+                        setIsModalOpen(true);
+                      }}
                       className="btn-primary text-xs py-2 px-4"
                     >
                       <Plus size={13} />
@@ -305,6 +312,10 @@ export function DashboardClient({
                         key={target.id}
                         target={target}
                         isAdmin={isAdmin || !!session?.user}
+                        onEdit={(t) => {
+                          setEditingTarget(t);
+                          setIsModalOpen(true);
+                        }}
                         onDelete={handleDeleteTarget}
                       />
                     ))}
@@ -364,17 +375,24 @@ export function DashboardClient({
         isAdmin={isAdmin}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenRegister={() => setIsModalOpen(true)}
+        onOpenRegister={() => {
+          setEditingTarget(null);
+          setIsModalOpen(true);
+        }}
         onOpenAlert={() => setIsAlertModalOpen(true)}
       />
 
       {/* Modals */}
       <RegisterModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingTarget(null);
+        }}
         onSuccess={fetchStatus}
         planTier={planTier}
         isAdmin={isAdmin && !hasSessionUser}
+        editingTarget={editingTarget}
       />
       <AlertSettingsModal
         isOpen={isAlertModalOpen}

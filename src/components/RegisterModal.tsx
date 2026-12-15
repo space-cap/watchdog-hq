@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { getPlanPolicy } from '@/lib/plan-policy';
+import { HealthStatusTarget } from '@/components/APICard';
 
 interface RegisterModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ interface RegisterModalProps {
   onSuccess: () => void;
   planTier?: string;
   isAdmin?: boolean;
+  editingTarget?: HealthStatusTarget | null;
 }
 
 const INTERVAL_OPTIONS = [
@@ -24,8 +26,11 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   onSuccess,
   planTier = 'Free',
   isAdmin = false,
+  editingTarget = null,
 }) => {
   const policy = getPlanPolicy(planTier, isAdmin);
+  const isEditMode = Boolean(editingTarget);
+
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [interval, setInterval] = useState(policy.defaultIntervalSeconds);
@@ -34,8 +39,20 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setInterval(policy.defaultIntervalSeconds);
-  }, [policy.defaultIntervalSeconds]);
+    if (!isOpen) return;
+    setError(null);
+    if (editingTarget) {
+      setName(editingTarget.name);
+      setUrl(editingTarget.url);
+      setInterval(editingTarget.interval_seconds);
+      setTimeout(editingTarget.timeout_seconds ?? 2);
+    } else {
+      setName('');
+      setUrl('');
+      setInterval(policy.defaultIntervalSeconds);
+      setTimeout(2);
+    }
+  }, [isOpen, editingTarget, policy.defaultIntervalSeconds]);
 
   if (!isOpen) return null;
 
@@ -46,11 +63,12 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
     try {
       const response = await fetch('/api/health/targets', {
-        method: 'POST',
+        method: isEditMode ? 'PATCH' : 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          ...(isEditMode ? { id: editingTarget!.id } : {}),
           name,
           url,
           interval_seconds: interval,
@@ -59,15 +77,12 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || '헬스체크 대상 등록 실패');
+        const data = await response.json().catch(() => ({}));
+        throw new Error(
+          data.message || (isEditMode ? '헬스체크 대상 수정 실패' : '헬스체크 대상 등록 실패')
+        );
       }
 
-      // Reset form
-      setName('');
-      setUrl('');
-      setInterval(policy.defaultIntervalSeconds);
-      setTimeout(2);
       onSuccess();
       onClose();
     } catch (err) {
@@ -83,14 +98,15 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <span className="text-xl">➕</span>
+            <span className="text-xl">{isEditMode ? '✏️' : '➕'}</span>
             <h3 className="font-heading text-lg font-semibold text-slate-900 dark:text-slate-100">
-              신규 API 헬스체크 등록
+              {isEditMode ? 'API 헬스체크 수정' : '신규 API 헬스체크 등록'}
             </h3>
           </div>
           <button
             onClick={onClose}
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg transition-colors p-1"
+            aria-label="닫기"
           >
             ✕
           </button>
@@ -143,15 +159,21 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 onChange={(e) => setInterval(Number(e.target.value))}
                 className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 transition-colors"
               >
-                {INTERVAL_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.value}
-                    value={opt.value}
-                    disabled={opt.value < policy.minIntervalSeconds}
-                  >
-                    {opt.label}
-                  </option>
-                ))}
+                {INTERVAL_OPTIONS.map((opt) => {
+                  const isLegacyKept =
+                    isEditMode && editingTarget?.interval_seconds === opt.value;
+                  return (
+                    <option
+                      key={opt.value}
+                      value={opt.value}
+                      disabled={opt.value < policy.minIntervalSeconds && !isLegacyKept}
+                    >
+                      {isLegacyKept && opt.value < policy.minIntervalSeconds
+                        ? `${opt.value}초 (기존 설정 유지)`
+                        : opt.label}
+                    </option>
+                  );
+                })}
               </select>
               <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
                 현재 {policy.planName} 플랜 최소 주기: {policy.minIntervalSeconds}초
@@ -189,7 +211,13 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
               disabled={isSubmitting}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-blue-400 hover:from-cyan-300 hover:to-blue-300 transition-all shadow-md shadow-cyan-500/20 disabled:opacity-50"
             >
-              {isSubmitting ? '등록 중...' : '헬스체크 추가'}
+              {isSubmitting
+                ? isEditMode
+                  ? '저장 중...'
+                  : '등록 중...'
+                : isEditMode
+                  ? '수정 저장'
+                  : '헬스체크 추가'}
             </button>
           </div>
         </form>

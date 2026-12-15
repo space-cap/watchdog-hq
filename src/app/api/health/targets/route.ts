@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { queryDB, memoryStore } from '@/lib/db';
+import { DB_TYPE, memoryStore, pool, queryDB } from '@/lib/db';
 import { getPlanPolicy } from '@/lib/plan-policy';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
@@ -31,6 +31,15 @@ async function getAuthSession(request: NextRequest) {
   return { isAuthenticated: false, userId: null, planTier: 'Free', isAdmin: false };
 }
 
+function isValidHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const auth = await getAuthSession(request);
 
@@ -43,18 +52,19 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, url, interval_seconds, timeout_seconds } = body;
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const url = typeof body?.url === 'string' ? body.url.trim() : '';
 
-    if (!name || !url) {
+    if (!name || !url || !isValidHttpUrl(url)) {
       return NextResponse.json(
-        { error: 'Bad Request', message: '서비스 명칭과 URL을 모두 입력해 주세요.' },
+        { error: 'Bad Request', message: '올바른 서비스 명칭과 HTTP/HTTPS URL을 입력해 주세요.' },
         { status: 400 }
       );
     }
 
     const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
-    const interval = parseInt(interval_seconds) || policy.defaultIntervalSeconds;
-    const timeout = parseInt(timeout_seconds) || 2;
+    const interval = parseInt(body.interval_seconds) || policy.defaultIntervalSeconds;
+    const timeout = Math.min(30, Math.max(1, parseInt(body.timeout_seconds) || 2));
 
     if (interval < policy.minIntervalSeconds) {
       return NextResponse.json(
@@ -69,8 +79,8 @@ export async function POST(request: NextRequest) {
     // Check Plan target count limits if not admin
     if (!auth.isAdmin && auth.userId) {
       const existingTargets = await queryDB<any>(
-        'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1',
-        [auth.userId]
+        'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
+        [auth.userId, true]
       );
       const currentCount = existingTargets && existingTargets[0] ? parseInt(existingTargets[0].count) : 0;
 
@@ -85,7 +95,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Try PostgreSQL
     try {
       const rows = await queryDB<any>(
         `INSERT INTO health_targets (user_id, name, url, interval_seconds, timeout_seconds, is_active)
@@ -103,6 +112,117 @@ export async function POST(request: NextRequest) {
 
     const created = memoryStore.addTarget(name, url, interval, timeout);
     return NextResponse.json({ status: 'created', id: created.id }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: 'Internal Server Error', message: (error as Error).message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await getAuthSession(request);
+
+  if (!auth.isAuthenticated) {
+    return NextResponse.json(
+      { error: 'Unauthorized', message: '로그인이 필요합니다.' },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const targetId = Number(body?.id);
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const url = typeof body?.url === 'string' ? body.url.trim() : '';
+
+    if (!Number.isFinite(targetId) || !name || !url || !isValidHttpUrl(url)) {
+      return NextResponse.json(
+        { error: 'Bad Request', message: '유효한 타겟 ID, 서비스 명칭, HTTP/HTTPS URL이 필요합니다.' },
+        { status: 400 }
+      );
+    }
+
+    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    const interval = parseInt(body.interval_seconds) || policy.defaultIntervalSeconds;
+    const timeout = Math.min(30, Math.max(1, parseInt(body.timeout_seconds) || 2));
+
+    if (DB_TYPE === 'postgres') {
+      const existingRes =
+        !auth.isAdmin && auth.userId
+          ? await pool.query<{ interval_seconds: number }>(
+              'SELECT interval_seconds FROM health_targets WHERE id = $1 AND user_id = $2',
+              [targetId, auth.userId]
+            )
+          : await pool.query<{ interval_seconds: number }>(
+              'SELECT interval_seconds FROM health_targets WHERE id = $1',
+              [targetId]
+            );
+
+      if (existingRes.rowCount === 0) {
+        return NextResponse.json(
+          { error: 'Not Found', message: '수정할 감시 대상을 찾을 수 없습니다.' },
+          { status: 404 }
+        );
+      }
+
+      const prevInterval = existingRes.rows[0].interval_seconds;
+      // Preserve grandfathered legacy intervals if unchanged; enforce policy on interval changes
+      if (interval < policy.minIntervalSeconds && interval !== prevInterval) {
+        return NextResponse.json(
+          {
+            error: 'Forbidden',
+            message: `${policy.planName} 플랜의 최소 점검 주기는 ${policy.minIntervalSeconds}초입니다. 더 짧은 주기를 원하시면 플랜을 업그레이드해 주세요.`,
+          },
+          { status: 403 }
+        );
+      }
+
+      await pool.query(
+        `UPDATE health_targets
+         SET name = $1, url = $2, interval_seconds = $3, timeout_seconds = $4
+         WHERE id = $5`,
+        [name, url, interval, timeout, targetId]
+      );
+      memoryStore.updateTarget(targetId, name, url, interval, timeout);
+      return NextResponse.json({ status: 'updated', id: targetId });
+    }
+
+    // SQLite fallback
+    const existing =
+      !auth.isAdmin && auth.userId
+        ? await queryDB<{ interval_seconds: number }>(
+            'SELECT interval_seconds FROM health_targets WHERE id = $1 AND user_id = $2',
+            [targetId, auth.userId]
+          )
+        : await queryDB<{ interval_seconds: number }>(
+            'SELECT interval_seconds FROM health_targets WHERE id = $1',
+            [targetId]
+          );
+
+    if (!existing || existing.length === 0) {
+      return NextResponse.json(
+        { error: 'Not Found', message: '수정할 감시 대상을 찾을 수 없습니다.' },
+        { status: 404 }
+      );
+    }
+
+    if (interval < policy.minIntervalSeconds && interval !== existing[0].interval_seconds) {
+      return NextResponse.json(
+        {
+          error: 'Forbidden',
+          message: `${policy.planName} 플랜의 최소 점검 주기는 ${policy.minIntervalSeconds}초입니다.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    await queryDB(
+      'UPDATE health_targets SET name = $1, url = $2, interval_seconds = $3, timeout_seconds = $4 WHERE id = $5',
+      [name, url, interval, timeout, targetId]
+    );
+    memoryStore.updateTarget(targetId, name, url, interval, timeout);
+    return NextResponse.json({ status: 'updated', id: targetId });
   } catch (error) {
     return NextResponse.json(
       { error: 'Internal Server Error', message: (error as Error).message },
@@ -142,7 +262,7 @@ export async function DELETE(request: NextRequest) {
     }
     memoryStore.deleteTarget(id);
     return NextResponse.json({ status: 'deleted', id });
-  } catch (error) {
+  } catch {
     memoryStore.deleteTarget(id);
     return NextResponse.json({ status: 'deleted', id });
   }

@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Zap, Hash, Trash2, ArrowUpRight, AlertTriangle, Clock } from 'lucide-react';
+import { Zap, Hash, Pencil, Trash2, ArrowUpRight, AlertTriangle, Clock } from 'lucide-react';
 
 export interface HealthStatusTarget {
   id: number;
   name: string;
   url: string;
   interval_seconds: number;
+  timeout_seconds?: number;
   status: 'ONLINE' | 'OFFLINE' | 'PENDING' | string;
   last_check: string | null;
   last_latency_ms: number;
@@ -19,10 +20,11 @@ export interface HealthStatusTarget {
 interface APICardProps {
   target: HealthStatusTarget;
   isAdmin: boolean;
+  onEdit?: (target: HealthStatusTarget) => void;
   onDelete?: (id: number, name: string) => void;
 }
 
-export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) => {
+export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onEdit, onDelete }) => {
   const isOnline = target.status === 'ONLINE';
   const isPending = target.status === 'PENDING';
 
@@ -147,19 +149,38 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
               <span>{target.status}</span>
             </div>
 
-            {/* Admin Delete Action */}
-            {isAdmin && onDelete && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(target.id, target.name);
-                }}
-                className="p-1 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors opacity-0 group-hover:opacity-100"
-                title="삭제"
-              >
-                <Trash2 size={13} />
-              </button>
+            {/* Admin Edit & Delete Actions */}
+            {isAdmin && (onEdit || onDelete) && (
+              <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(target);
+                    }}
+                    className="p-1 rounded text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                    title="수정"
+                    aria-label="수정"
+                  >
+                    <Pencil size={13} />
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(target.id, target.name);
+                    }}
+                    className="p-1 rounded text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                    title="삭제"
+                    aria-label="삭제"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

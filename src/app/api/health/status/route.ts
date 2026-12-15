@@ -20,7 +20,13 @@ interface LogSummary {
 }
 
 function formatTargetStatus(
-  target: { id: any; name: string; url: string; interval_seconds: number },
+  target: {
+    id: any;
+    name: string;
+    url: string;
+    interval_seconds: number;
+    timeout_seconds?: number;
+  },
   logs: LogSummary[]
 ) {
   const latest = logs[0];
@@ -36,6 +42,7 @@ function formatTargetStatus(
     name: target.name,
     url: target.url,
     interval_seconds: target.interval_seconds,
+    timeout_seconds: target.timeout_seconds ?? 2,
     status,
     last_check: latest ? latest.timestamp : null,
     last_latency_ms: latest ? latest.latency_ms : 0,
@@ -91,6 +98,7 @@ export async function GET(request: NextRequest) {
         name: string;
         url: string;
         interval_seconds: number;
+        timeout_seconds: number;
         logs: LogSummary[] | null;
       }>(
         `SELECT
@@ -98,6 +106,7 @@ export async function GET(request: NextRequest) {
            t.name,
            t.url,
            t.interval_seconds,
+           t.timeout_seconds,
            recent.logs
          FROM health_targets t
          LEFT JOIN LATERAL (
@@ -132,7 +141,7 @@ export async function GET(request: NextRequest) {
     // SQLite development fallback
     const dbTargets = auth.isAdmin
       ? await queryDB<any>(
-          `SELECT t.id, t.name, t.url, t.interval_seconds
+          `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds
            FROM health_targets t
            WHERE t.is_active = $1
            ORDER BY t.created_at DESC`,
@@ -140,7 +149,7 @@ export async function GET(request: NextRequest) {
         )
       : auth.userId
         ? await queryDB<any>(
-            `SELECT t.id, t.name, t.url, t.interval_seconds
+            `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds
              FROM health_targets t
              WHERE t.is_active = $1 AND t.user_id = $2
              ORDER BY t.created_at DESC`,

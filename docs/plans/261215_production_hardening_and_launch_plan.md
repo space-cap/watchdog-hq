@@ -27,9 +27,8 @@
   * `POST /api/checker/report`에서도 상태 전이 알림 Promise 배열을 `await Promise.allSettled(...)`로 완료 후 응답(또는 `next/server`의 `after()` 활용)합니다.
   * `src/lib/notifier.ts` 142행의 `[watchdog-hq 알림]` 문구를 `[watchdog 알림]`으로 통일합니다.
 
-### 2.2 타겟 등록 한도 계산 정확도 개선
-* **현황:** `src/app/api/health/targets/route.ts`에서 `SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1`로 전체 행을 셉니다.
-* **개선:** 운영자 또는 사용자가 일시 중지(`is_active = false`)한 타겟 정책과 일치하도록 `AND is_active = $2` (`true`) 기준으로 활성 타겟 수만 집계할지 정책을 명확히 반영합니다.
+### 2.2 타겟 등록 한도 계산 정확도 & 수정(PATCH) 기능 *(완료)*
+* `src/app/api/health/targets/route.ts`에서 플랜별 개수 제한 시 `AND is_active = true` 기준으로 활성 타겟만 집계하고, `PATCH /api/health/targets` · `APICard` 수정 버튼 · `RegisterModal` 수정 모드를 추가해 기존 이력(`ON DELETE CASCADE`) 유실 없이 이름/URL/주기/타임아웃을 변경할 수 있도록 구현합니다.
 
 ### 2.3 미설정 소셜 OAuth 버튼 노출 방어
 * **현황:** `GOOGLE_CLIENT_ID` / `GITHUB_CLIENT_ID`가 플레이스홀더(`your-...`)인 상태에서도 `/login`에 소셜 로그인 버튼이 그대로 노출되어 클릭 시 OAuth 오류가 발생합니다.

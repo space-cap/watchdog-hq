@@ -173,6 +173,22 @@ class MemoryStore {
     return false;
   }
 
+  updateTarget(
+    id: number,
+    name: string,
+    url: string,
+    interval_seconds: number,
+    timeout_seconds: number
+  ): boolean {
+    const target = this.targets.find((t) => t.id === id && t.is_active);
+    if (!target) return false;
+    target.name = name;
+    target.url = url;
+    target.interval_seconds = interval_seconds;
+    target.timeout_seconds = timeout_seconds;
+    return true;
+  }
+
   addLogs(reports: Array<{ target_id: number; status_code: number; latency_ms: number; is_success: boolean; error_message: string; timestamp?: string }>) {
     reports.forEach((r) => {
       this.logs.push({
