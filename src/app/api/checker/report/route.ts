@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { queryDB, memoryStore } from '@/lib/db';
 import { dispatchAlerts } from '@/lib/notifier';
+import { ensurePartitionForDate } from '@/lib/partitions';
 
 const CHECKER_TOKEN = process.env.CHECKER_TOKEN || 'watchdog-secret-token';
 
@@ -39,6 +40,9 @@ export async function POST(request: NextRequest) {
     // Process DB insertion & state transition alerts
     let dbSuccess = false;
     try {
+      await ensurePartitionForDate(
+        reports[0]?.timestamp ? new Date(reports[0].timestamp) : new Date()
+      );
       for (const item of reports) {
         await queryDB(
           `INSERT INTO health_logs (target_id, status_code, latency_ms, is_success, error_message, timestamp)
