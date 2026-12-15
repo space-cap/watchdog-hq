@@ -207,7 +207,7 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
       <div className="pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
         <div>
           <div className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mb-1.5 font-semibold">
-            이력 ({target.interval_seconds}s 주기)
+            {target.interval_seconds}s 주기
           </div>
           {renderHistoryBars()}
         </div>
