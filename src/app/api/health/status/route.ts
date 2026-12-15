@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
              FROM health_logs
              WHERE target_id = t.id
              ORDER BY timestamp DESC
-             LIMIT 10
+             LIMIT 20
            ) l
          ) recent ON true
          ${whereClause}
@@ -155,7 +155,7 @@ export async function GET(request: NextRequest) {
          FROM health_logs
          WHERE target_id = $1
          ORDER BY timestamp DESC
-         LIMIT 10`,
+         LIMIT 20`,
         [t.id]
       );
       statusList.push(formatTargetStatus(t, logs));

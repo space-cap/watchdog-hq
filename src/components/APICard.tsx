@@ -88,10 +88,14 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
 
   const formatRelativeTime = () => {
     if (isPending || secondsAgo === null) return '대기 중';
-    if (secondsAgo === 0) return '방금 전';
+    if (secondsAgo <= 10) return '방금 전';
     if (secondsAgo < 60) return `${secondsAgo}초 전`;
     return `${Math.floor(secondsAgo / 60)}분 전`;
   };
+
+  const formattedExactTime = target.last_check
+    ? new Date(target.last_check).toLocaleString('ko-KR')
+    : undefined;
 
   return (
     <div className="instrument-card p-5 flex flex-col justify-between group">
@@ -209,7 +213,10 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onDelete }) =
         </div>
 
         <div className="text-right font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
-          <span className="flex items-center gap-1 justify-end font-semibold">
+          <span
+            className="flex items-center gap-1 justify-end font-semibold"
+            title={formattedExactTime ? `마지막 점검: ${formattedExactTime}` : undefined}
+          >
             <Clock size={11} />
             {formatRelativeTime()}
           </span>
