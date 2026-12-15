@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import { createClient, Client as LibSqlClient } from '@libsql/client';
 
 // Determine Database Mode: 'sqlite' (default for dev) or 'postgres'
-const DB_TYPE = (process.env.DATABASE_TYPE || (process.env.NODE_ENV === 'production' ? 'postgres' : 'sqlite')).toLowerCase();
+export const DB_TYPE = (process.env.DATABASE_TYPE || (process.env.NODE_ENV === 'production' ? 'postgres' : 'sqlite')).toLowerCase();
 
 // PostgreSQL Connection Pool (Used in production or when DATABASE_TYPE=postgres)
 const connectionString = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_vpI7DBm0oRew@ep-young-breeze-aoz29ou7.c-2.ap-southeast-1.aws.neon.tech:5432/watchdogdb?sslmode=require';

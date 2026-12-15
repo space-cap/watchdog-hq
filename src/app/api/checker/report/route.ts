@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { queryDB, memoryStore } from '@/lib/db';
+import { DB_TYPE, memoryStore, pool, queryDB } from '@/lib/db';
 import { dispatchAlerts } from '@/lib/notifier';
 import { ensurePartitionForDate } from '@/lib/partitions';
 
@@ -16,6 +16,100 @@ interface ReportItem {
 
 // In-memory cache for target status transition detection (targetId -> isSuccess)
 const targetStatusCache = new Map<number, boolean>();
+
+async function hydrateMissingStatusCache(targetIds: number[]): Promise<void> {
+  const missingIds = targetIds.filter((id) => !targetStatusCache.has(id));
+  if (missingIds.length === 0) return;
+
+  if (DB_TYPE === 'postgres') {
+    const res = await pool.query<{ target_id: string | number; is_success: boolean }>(
+      `SELECT DISTINCT ON (target_id) target_id, is_success
+       FROM health_logs
+       WHERE target_id = ANY($1::bigint[])
+       ORDER BY target_id, timestamp DESC`,
+      [missingIds]
+    );
+    for (const row of res.rows) {
+      targetStatusCache.set(Number(row.target_id), Boolean(row.is_success));
+    }
+  } else {
+    for (const id of missingIds) {
+      const rows = await queryDB<{ is_success: boolean }>(
+        'SELECT is_success FROM health_logs WHERE target_id = $1 ORDER BY timestamp DESC LIMIT 1',
+        [id]
+      );
+      if (rows && rows[0]) {
+        targetStatusCache.set(id, Boolean(rows[0].is_success));
+      }
+    }
+  }
+
+  // Targets with no historical logs default to true (ONLINE) baseline
+  for (const id of missingIds) {
+    if (!targetStatusCache.has(id)) {
+      targetStatusCache.set(id, true);
+    }
+  }
+}
+
+async function persistReportsBatch(reports: ReportItem[]): Promise<boolean> {
+  const normalized = reports.map((item) => ({
+    targetId: Number(item.target_id),
+    statusCode: item.status_code ? Number(item.status_code) : null,
+    latencyMs: item.latency_ms ? Number(item.latency_ms) : 0,
+    isSuccess: Boolean(item.is_success),
+    errorMessage: item.error_message || '',
+    timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
+  }));
+
+  if (DB_TYPE === 'postgres') {
+    const checkedMonths = new Set<string>();
+    for (const row of normalized) {
+      const key = `${row.timestamp.getUTCFullYear()}_${row.timestamp.getUTCMonth()}`;
+      if (!checkedMonths.has(key)) {
+        await ensurePartitionForDate(row.timestamp);
+        checkedMonths.add(key);
+      }
+    }
+
+    await pool.query(
+      `INSERT INTO health_logs (target_id, status_code, latency_ms, is_success, error_message, timestamp)
+       SELECT * FROM UNNEST(
+         $1::bigint[],
+         $2::int[],
+         $3::int[],
+         $4::boolean[],
+         $5::text[],
+         $6::timestamptz[]
+       )`,
+      [
+        normalized.map((r) => r.targetId),
+        normalized.map((r) => r.statusCode),
+        normalized.map((r) => r.latencyMs),
+        normalized.map((r) => r.isSuccess),
+        normalized.map((r) => r.errorMessage),
+        normalized.map((r) => r.timestamp),
+      ]
+    );
+    return true;
+  }
+
+  for (const row of normalized) {
+    await queryDB(
+      `INSERT INTO health_logs (target_id, status_code, latency_ms, is_success, error_message, timestamp)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        row.targetId,
+        row.statusCode,
+        row.latencyMs,
+        row.isSuccess,
+        row.errorMessage,
+        row.timestamp,
+      ]
+    );
+  }
+  return true;
+}
 
 export async function POST(request: NextRequest) {
   const token = request.headers.get('X-Checker-Token');
@@ -37,50 +131,50 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Process DB insertion & state transition alerts
+    const uniqueTargetIds = Array.from(new Set(reports.map((r) => Number(r.target_id))));
+
+    // Hydrate cache before inserting new rows so cold starts see prior state
+    try {
+      await hydrateMissingStatusCache(uniqueTargetIds);
+    } catch {
+      for (const id of uniqueTargetIds) {
+        if (!targetStatusCache.has(id)) {
+          targetStatusCache.set(id, true);
+        }
+      }
+    }
+
     let dbSuccess = false;
     try {
-      await ensurePartitionForDate(
-        reports[0]?.timestamp ? new Date(reports[0].timestamp) : new Date()
-      );
-      for (const item of reports) {
-        await queryDB(
-          `INSERT INTO health_logs (target_id, status_code, latency_ms, is_success, error_message, timestamp)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [
-            item.target_id,
-            item.status_code || null,
-            item.latency_ms || 0,
-            item.is_success,
-            item.error_message || '',
-            item.timestamp ? new Date(item.timestamp) : new Date(),
-          ]
-        );
-      }
-      dbSuccess = true;
-    } catch {
+      dbSuccess = await persistReportsBatch(reports);
+    } catch (err) {
+      console.error('[Checker Report] Batch persistence failed:', err);
       dbSuccess = false;
     }
 
-    // Transition detection & Alert Trigger
-    for (const item of reports) {
-      const prevSuccess = targetStatusCache.get(item.target_id);
+    // Evaluate transitions in chronological order
+    const orderedReports = [...reports].sort((a, b) => {
+      const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+      const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      return ta - tb;
+    });
+
+    for (const item of orderedReports) {
+      const targetId = Number(item.target_id);
+      const prevSuccess = targetStatusCache.get(targetId);
 
       if (prevSuccess === undefined) {
-        // Initialize status cache: assume initial state was success (ONLINE)
-        targetStatusCache.set(item.target_id, true);
+        targetStatusCache.set(targetId, item.is_success);
         if (!item.is_success) {
-          // If initial check fails, trigger transition alert right away
           triggerTransitionAlert(item);
         }
       } else if (prevSuccess !== item.is_success) {
-        // State transition detected! (ONLINE -> OFFLINE or OFFLINE -> ONLINE)
-        targetStatusCache.set(item.target_id, item.is_success);
+        targetStatusCache.set(targetId, item.is_success);
         triggerTransitionAlert(item);
       }
     }
 
-    // Always keep memoryStore updated for seamless development UI updates
+    // Keep memoryStore updated for development UI fallback
     memoryStore.addLogs(
       reports.map((r) => ({
         ...r,
@@ -131,7 +225,6 @@ async function triggerTransitionAlert(item: ReportItem) {
     }
   }
 
-  // Asynchronously dispatch alerts
   dispatchAlerts(
     item.target_id,
     targetName,

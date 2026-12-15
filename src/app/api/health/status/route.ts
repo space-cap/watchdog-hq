@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { queryDB, memoryStore } from '@/lib/db';
+import { DB_TYPE, memoryStore, pool, queryDB } from '@/lib/db';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
 
@@ -9,6 +9,40 @@ interface AuthContext {
   isAuthorized: boolean;
   isAdmin: boolean;
   userId: string | null;
+}
+
+interface LogSummary {
+  status_code: number | null;
+  latency_ms: number;
+  is_success: boolean;
+  error_message: string | null;
+  timestamp: string;
+}
+
+function formatTargetStatus(
+  target: { id: any; name: string; url: string; interval_seconds: number },
+  logs: LogSummary[]
+) {
+  const latest = logs[0];
+  const history = logs.map((l) => (l.is_success ? 1 : 0)).reverse();
+
+  let status = 'PENDING';
+  if (latest) {
+    status = latest.is_success ? 'ONLINE' : 'OFFLINE';
+  }
+
+  return {
+    id: target.id,
+    name: target.name,
+    url: target.url,
+    interval_seconds: target.interval_seconds,
+    status,
+    last_check: latest ? latest.timestamp : null,
+    last_latency_ms: latest ? latest.latency_ms : 0,
+    last_status_code: latest ? latest.status_code || 0 : 0,
+    error_message: latest ? latest.error_message || '' : '',
+    history,
+  };
 }
 
 async function getAuthContext(request: NextRequest): Promise<AuthContext> {
@@ -42,6 +76,60 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    if (DB_TYPE === 'postgres') {
+      if (!auth.isAdmin && !auth.userId) {
+        return NextResponse.json([]);
+      }
+
+      const whereClause = auth.isAdmin
+        ? 'WHERE t.is_active = $1'
+        : 'WHERE t.is_active = $1 AND t.user_id = $2';
+      const params: any[] = auth.isAdmin ? [true] : [true, auth.userId];
+
+      const res = await pool.query<{
+        id: string;
+        name: string;
+        url: string;
+        interval_seconds: number;
+        logs: LogSummary[] | null;
+      }>(
+        `SELECT
+           t.id,
+           t.name,
+           t.url,
+           t.interval_seconds,
+           recent.logs
+         FROM health_targets t
+         LEFT JOIN LATERAL (
+           SELECT json_agg(
+             json_build_object(
+               'status_code', l.status_code,
+               'latency_ms', l.latency_ms,
+               'is_success', l.is_success,
+               'error_message', l.error_message,
+               'timestamp', l.timestamp
+             )
+             ORDER BY l.timestamp DESC
+           ) AS logs
+           FROM (
+             SELECT status_code, latency_ms, is_success, error_message, timestamp
+             FROM health_logs
+             WHERE target_id = t.id
+             ORDER BY timestamp DESC
+             LIMIT 10
+           ) l
+         ) recent ON true
+         ${whereClause}
+         ORDER BY t.created_at DESC`,
+        params
+      );
+
+      return NextResponse.json(
+        res.rows.map((row) => formatTargetStatus(row, row.logs || []))
+      );
+    }
+
+    // SQLite development fallback
     const dbTargets = auth.isAdmin
       ? await queryDB<any>(
           `SELECT t.id, t.name, t.url, t.interval_seconds
@@ -60,10 +148,9 @@ export async function GET(request: NextRequest) {
           )
         : [];
 
-    const statusList: any[] = [];
-
+    const statusList = [];
     for (const t of dbTargets) {
-      const logs = await queryDB<any>(
+      const logs = await queryDB<LogSummary>(
         `SELECT status_code, latency_ms, is_success, error_message, timestamp
          FROM health_logs
          WHERE target_id = $1
@@ -71,27 +158,7 @@ export async function GET(request: NextRequest) {
          LIMIT 10`,
         [t.id]
       );
-
-      const latest = logs[0];
-      const history = logs.map((l: any) => (l.is_success ? 1 : 0)).reverse();
-
-      let status = 'PENDING';
-      if (latest) {
-        status = latest.is_success ? 'ONLINE' : 'OFFLINE';
-      }
-
-      statusList.push({
-        id: t.id,
-        name: t.name,
-        url: t.url,
-        interval_seconds: t.interval_seconds,
-        status,
-        last_check: latest ? latest.timestamp : null,
-        last_latency_ms: latest ? latest.latency_ms : 0,
-        last_status_code: latest ? (latest.status_code || 0) : 0,
-        error_message: latest ? (latest.error_message || '') : '',
-        history,
-      });
+      statusList.push(formatTargetStatus(t, logs));
     }
 
     return NextResponse.json(statusList);
