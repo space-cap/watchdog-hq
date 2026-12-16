@@ -3,7 +3,29 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
 import bcrypt from 'bcryptjs';
-import { queryDB, memoryStore } from './db';
+import { queryDB } from './db';
+
+function isConfiguredEnv(val?: string): boolean {
+  if (!val) return false;
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  return (
+    !trimmed.startsWith('your-') &&
+    !trimmed.startsWith('dummy-') &&
+    !trimmed.startsWith('replace-')
+  );
+}
+
+export function getConfiguredOAuthProviders() {
+  return {
+    google:
+      isConfiguredEnv(process.env.GOOGLE_CLIENT_ID) &&
+      isConfiguredEnv(process.env.GOOGLE_CLIENT_SECRET),
+    github:
+      isConfiguredEnv(process.env.GITHUB_CLIENT_ID) &&
+      isConfiguredEnv(process.env.GITHUB_CLIENT_SECRET),
+  };
+}
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET || 'watchdog-hq-super-secret-nextauth-key-2026',
@@ -97,6 +119,13 @@ export const authOptions: NextAuthOptions = {
                 [userId, 'Free', 'active']
               );
             }
+          }
+          if (userId) {
+            const subs = await queryDB<any>(
+              'SELECT plan_tier FROM subscriptions WHERE user_id = $1',
+              [userId]
+            );
+            (user as any).planTier = subs && subs[0] ? subs[0].plan_tier : 'Free';
           }
           user.id = userId;
           return true;

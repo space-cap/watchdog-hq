@@ -266,13 +266,14 @@ export async function POST(request: NextRequest) {
       dbSuccess = false;
     }
 
-    // Evaluate transitions in chronological order
+    // Evaluate transitions in chronological order and await all alert dispatches
     const orderedReports = [...reports].sort((a, b) => {
       const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
       const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
       return ta - tb;
     });
 
+    const alertPromises: Promise<void>[] = [];
     for (const item of orderedReports) {
       const targetId = Number(item.target_id);
       const prevSuccess = targetStatusCache.get(targetId);
@@ -280,12 +281,16 @@ export async function POST(request: NextRequest) {
       if (prevSuccess === undefined) {
         targetStatusCache.set(targetId, item.is_success);
         if (!item.is_success) {
-          triggerTransitionAlert(item);
+          alertPromises.push(triggerTransitionAlert(item));
         }
       } else if (prevSuccess !== item.is_success) {
         targetStatusCache.set(targetId, item.is_success);
-        triggerTransitionAlert(item);
+        alertPromises.push(triggerTransitionAlert(item));
       }
+    }
+
+    if (alertPromises.length > 0) {
+      await Promise.allSettled(alertPromises);
     }
 
     // Keep memoryStore updated for development UI fallback
@@ -339,7 +344,7 @@ async function triggerTransitionAlert(item: ReportItem) {
     }
   }
 
-  dispatchAlerts(
+  await dispatchAlerts(
     item.target_id,
     targetName,
     targetUrl,

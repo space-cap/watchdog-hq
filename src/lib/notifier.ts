@@ -20,8 +20,8 @@ export async function sendSlackNotification(
 ): Promise<boolean> {
   try {
     const title = isOnline
-      ? `✅ [watchdog-hq] 서비스 정상 복구: ${targetName}`
-      : `🚨 [watchdog-hq] 서비스 장애 발생: ${targetName}`;
+      ? `✅ [watchdog] 서비스 정상 복구: ${targetName}`
+      : `🚨 [watchdog] 서비스 장애 발생: ${targetName}`;
 
     const color = isOnline ? '#10B981' : '#FF2E93';
 
@@ -38,7 +38,7 @@ export async function sendSlackNotification(
             { title: '응답 속도', value: `${latencyMs}ms`, short: true },
           ],
           text: errorMsg ? `*원인:* \`${errorMsg}\`` : undefined,
-          footer: 'watchdog-hq 실시간 가용성 관제 센터',
+          footer: 'watchdog 실시간 가용성 관제 센터',
           ts: Math.floor(Date.now() / 1000),
         },
       ],
@@ -72,8 +72,8 @@ export async function sendDiscordNotification(
   try {
     const color = isOnline ? 0x10b981 : 0xff2e93;
     const title = isOnline
-      ? `✅ [watchdog-hq] 복구: ${targetName}`
-      : `🚨 [watchdog-hq] 장애: ${targetName}`;
+      ? `✅ [watchdog] 복구: ${targetName}`
+      : `🚨 [watchdog] 장애: ${targetName}`;
 
     const payload = {
       embeds: [
@@ -139,7 +139,7 @@ export async function sendSolapiNotification(
 
   const cleanPhone = toPhone.replace(/[^0-9]/g, '');
   const statusStr = isOnline ? '정상 복구' : '접속 장애 발생';
-  const text = `[watchdog-hq 알림]\n\n등록하신 '${targetName}' 서비스의 상태가 [${statusStr}]되었습니다.\n\n- 상태코드: ${statusCode}\n- 발생시각: ${new Date().toLocaleTimeString()}\n${errorMsg ? `- 원인: ${errorMsg}` : ''}`;
+  const text = `[watchdog 알림]\n\n등록하신 '${targetName}' 서비스의 상태가 [${statusStr}]되었습니다.\n\n- 상태코드: ${statusCode}\n- 발생시각: ${new Date().toLocaleTimeString()}\n${errorMsg ? `- 원인: ${errorMsg}` : ''}`;
 
   try {
     const payload: any = {
@@ -218,33 +218,45 @@ export async function dispatchAlerts(
     channels = [...memoryStoreAlertChannels];
   }
 
+  const tasks: Promise<unknown>[] = [];
+
   for (const ch of channels) {
     const { channel_type, destination } = ch;
     if (!destination) continue;
 
     if (channel_type === 'slack') {
-      sendSlackNotification(
-        destination,
-        targetName,
-        targetUrl,
-        isOnline,
-        statusCode,
-        latencyMs,
-        errorMsg
+      tasks.push(
+        sendSlackNotification(
+          destination,
+          targetName,
+          targetUrl,
+          isOnline,
+          statusCode,
+          latencyMs,
+          errorMsg
+        )
       );
     } else if (channel_type === 'discord') {
-      sendDiscordNotification(
-        destination,
-        targetName,
-        targetUrl,
-        isOnline,
-        statusCode,
-        latencyMs,
-        errorMsg
+      tasks.push(
+        sendDiscordNotification(
+          destination,
+          targetName,
+          targetUrl,
+          isOnline,
+          statusCode,
+          latencyMs,
+          errorMsg
+        )
       );
     } else if (channel_type === 'kakao' || channel_type === 'sms') {
-      sendSolapiNotification(destination, targetName, isOnline, statusCode, errorMsg);
+      tasks.push(
+        sendSolapiNotification(destination, targetName, isOnline, statusCode, errorMsg)
+      );
     }
+  }
+
+  if (tasks.length > 0) {
+    await Promise.allSettled(tasks);
   }
 }
 

@@ -19,7 +19,7 @@
 
 ## 2. Phase 1 — 즉시 수정 및 운영 환경 정렬 (P0)
 
-### 2.1 Vercel 서버리스 알림 발송 유실 방지 (`await` 보강)
+### 2.1 Vercel 서버리스 알림 발송 유실 방지 (`await` 보강) *(완료)*
 * **현황:** `src/app/api/checker/report/route.ts`에서 `triggerTransitionAlert(item)`을, `src/lib/notifier.ts`에서 `sendSlackNotification` / `sendDiscordNotification` / `sendSolapiNotification`을 `await` 없이 호출하고 있습니다.
 * **위험:** Vercel 서버리스 함수는 `NextResponse.json(...)` 반환 직후 실행 컨텍스트가 종료될 수 있어, 실제 장애 발생 시 외부 웹훅/알림톡 발송이 완료되기 전에 중단될 수 있습니다.
 * **개선:**
@@ -30,11 +30,11 @@
 ### 2.2 타겟 등록 한도 계산 정확도 & 수정(PATCH) 기능 *(완료)*
 * `src/app/api/health/targets/route.ts`에서 플랜별 개수 제한 시 `AND is_active = true` 기준으로 활성 타겟만 집계하고, `PATCH /api/health/targets` · `APICard` 수정 버튼 · `RegisterModal` 수정 모드를 추가해 기존 이력(`ON DELETE CASCADE`) 유실 없이 이름/URL/주기/타임아웃을 변경할 수 있도록 구현합니다.
 
-### 2.3 미설정 소셜 OAuth 버튼 노출 방어
+### 2.3 미설정 소셜 OAuth 버튼 노출 방어 *(완료)*
 * **현황:** `GOOGLE_CLIENT_ID` / `GITHUB_CLIENT_ID`가 플레이스홀더(`your-...`)인 상태에서도 `/login`에 소셜 로그인 버튼이 그대로 노출되어 클릭 시 OAuth 오류가 발생합니다.
 * **개선:** 서버에서 실제 유효한 OAuth 키가 설정된 프로바이더 여부만 클라이언트로 전달해, 미설정 프로바이더 버튼은 숨기거나 *"준비 중"* 안내로 대체합니다.
 
-### 2.4 배포 · 환경변수 최종 동기화 체크
+### 2.4 배포 · 환경변수 최종 동기화 체크 *(완료)*
 * **Go Checker 배치 버전 반영:** `h:\lee\go-watchdog`에서 `.\deploy_checker.bat` 실행해 `140.245.64.172`에 Phase 2 배치 전송 바이너리(`3초/50건`) 배포.
 * **Vercel Environment Variables 동기화:**
   * `ADMIN_PORTAL_KEY`, `ADMIN_EMAILS`, `ADMIN_PIN` 등록 후 Redeploy (`https://watchdog-hq.vercel.app/ops/...` 활성화).
