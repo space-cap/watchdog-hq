@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getLivePlanPolicy } from '@/lib/plan-policy-server';
 import { AccountProfile, SettingsClient } from '@/components/SettingsClient';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +38,7 @@ export default async function SettingsPage() {
     const user = userRes.rows[0];
     if (user) {
       const planTier = subRes.rows[0]?.plan_tier || 'Free';
-      const policy = getPlanPolicy(planTier, false);
+      const policy = await getLivePlanPolicy(planTier, false);
       profile = {
         id: String(user.id),
         email: user.email,
@@ -66,7 +66,7 @@ export default async function SettingsPage() {
         [userId, true]
       );
       const planTier = subs[0]?.plan_tier || 'Free';
-      const policy = getPlanPolicy(planTier, false);
+      const policy = await getLivePlanPolicy(planTier, false);
       profile = {
         id: String(user.id),
         email: user.email,

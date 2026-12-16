@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getLivePlanPolicy } from '@/lib/plan-policy-server';
 import { memoryStoreAlertChannels } from '@/lib/notifier';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
@@ -116,9 +116,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    const policy = await getLivePlanPolicy(auth.planTier, auth.isAdmin);
 
-    // Paid channel guard (Kakao Alimtalk / SMS requires Starter+)
+    // Paid channel guard (Kakao Alimtalk / SMS)
     if ((channelType === 'kakao' || channelType === 'sms') && !policy.allowKakaoAlert) {
       return NextResponse.json(
         {

@@ -14,6 +14,12 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import {
+  DEFAULT_PLAN_POLICIES,
+  normalizePlanKey,
+  PlanKey,
+  PlanPolicyMap,
+} from '@/lib/plan-policy';
 
 export interface PricingViewerContext {
   isLoggedIn: boolean;
@@ -39,77 +45,111 @@ interface PlanSpec {
   features: Array<{ text: string; included: boolean }>;
 }
 
-const PLANS: PlanSpec[] = [
-  {
-    id: 'Free',
-    badge: 'DEVELOPER',
-    title: 'Free',
-    price: '$0',
-    unit: '/ forever',
-    description: '개인 사이트 및 사이드 프로젝트 가용성 모니터링',
-    maxTargetsLabel: '2개',
-    minIntervalLabel: '300초 (5분)',
-    kakaoLabel: '미지원',
-    features: [
-      { text: '감시 대상 최대 2개', included: true },
-      { text: '5분 (300초) 점검 주기', included: true },
-      { text: '연속 실패 임계치 (1~5회) & 상세 통계', included: true },
-      { text: 'Slack & Discord 웹훅 알림 (최대 2개 수신처)', included: true },
-      { text: '카카오 알림톡 / SMS 미지원', included: false },
-    ],
-  },
-  {
-    id: 'Starter',
-    badge: 'MOST POPULAR',
-    title: 'Starter Team',
-    price: '$5',
-    unit: '/ month',
-    description: '실제 서비스 운영 중인 스타트업 및 소규모 팀',
-    highlighted: true,
-    maxTargetsLabel: '10개',
-    minIntervalLabel: '60초 (1분)',
-    kakaoLabel: '월 50건',
-    features: [
-      { text: '감시 대상 최대 10개', included: true },
-      { text: '1분 (60초) 고속 점검 주기', included: true },
-      { text: '카카오 알림톡 / SMS 월 50건', included: true },
-      { text: 'Slack & Discord 웹훅 무제한 (최대 10개 수신처)', included: true },
-      { text: '연속 실패 임계치 & 30일 시간별 통계', included: true },
-    ],
-  },
-  {
-    id: 'Business',
-    badge: 'PRODUCTION',
-    title: 'Business',
-    price: '$20',
-    unit: '/ month',
-    description: '중단 없는 가용성이 필수적인 프로덕션 비즈니스',
-    maxTargetsLabel: '50개',
-    minIntervalLabel: '30초',
-    kakaoLabel: '월 300건',
-    features: [
-      { text: '감시 대상 최대 50개', included: true },
-      { text: '30초 초고속 실시간 점검', included: true },
-      { text: '카카오 알림톡 / SMS 월 300건', included: true },
-      { text: 'Slack & Discord 웹훅 무제한 (최대 30개 수신처)', included: true },
-      { text: '24/7 우선 기술 지원', included: true },
-    ],
-  },
-];
-
-function normalizeTier(tier?: string | null): 'Free' | 'Starter' | 'Business' {
-  const lower = (tier || 'Free').toLowerCase();
-  if (lower.includes('pro') || lower.includes('business')) return 'Business';
-  if (lower.includes('starter')) return 'Starter';
-  return 'Free';
+function formatIntervalText(seconds: number): string {
+  if (seconds >= 60 && seconds % 60 === 0) {
+    return `${seconds / 60}분 (${seconds}초)`;
+  }
+  return `${seconds}초`;
 }
 
-export function PricingClient({ viewer }: { viewer: PricingViewerContext }) {
-  const currentTier = normalizeTier(viewer.planTier);
+function buildPlans(policies: PlanPolicyMap): PlanSpec[] {
+  const free = policies.Free;
+  const starter = policies.Starter;
+  const business = policies.Business;
+
+  return [
+    {
+      id: 'Free',
+      badge: 'DEVELOPER',
+      title: free.displayName || 'Free',
+      price: '$0',
+      unit: '/ forever',
+      description: '개인 사이트 및 사이드 프로젝트 가용성 모니터링',
+      maxTargetsLabel: `${free.maxTargets}개`,
+      minIntervalLabel: formatIntervalText(free.minIntervalSeconds),
+      kakaoLabel: free.allowKakaoAlert ? `월 ${free.monthlyKakaoQuota}건` : '미지원',
+      features: [
+        { text: `감시 대상 최대 ${free.maxTargets}개`, included: true },
+        { text: `${formatIntervalText(free.minIntervalSeconds)} 점검 주기`, included: true },
+        { text: '연속 실패 임계치 (1~5회) & 상세 통계', included: true },
+        { text: `Slack & Discord 웹훅 알림 (최대 ${free.maxAlertChannels}개 수신처)`, included: true },
+        {
+          text: free.allowKakaoAlert
+            ? `카카오 알림톡 / SMS 월 ${free.monthlyKakaoQuota}건`
+            : '카카오 알림톡 / SMS 미지원',
+          included: free.allowKakaoAlert,
+        },
+      ],
+    },
+    {
+      id: 'Starter',
+      badge: 'MOST POPULAR',
+      title: starter.displayName || 'Starter Team',
+      price: '$5',
+      unit: '/ month',
+      description: '실제 서비스 운영 중인 스타트업 및 소규모 팀',
+      highlighted: true,
+      maxTargetsLabel: `${starter.maxTargets}개`,
+      minIntervalLabel: formatIntervalText(starter.minIntervalSeconds),
+      kakaoLabel: starter.allowKakaoAlert ? `월 ${starter.monthlyKakaoQuota}건` : '미지원',
+      features: [
+        { text: `감시 대상 최대 ${starter.maxTargets}개`, included: true },
+        { text: `${formatIntervalText(starter.minIntervalSeconds)} 고속 점검 주기`, included: true },
+        {
+          text: starter.allowKakaoAlert
+            ? `카카오 알림톡 / SMS 월 ${starter.monthlyKakaoQuota}건`
+            : '카카오 알림톡 / SMS 미지원',
+          included: starter.allowKakaoAlert,
+        },
+        {
+          text: `Slack & Discord 웹훅 무제한 (최대 ${starter.maxAlertChannels}개 수신처)`,
+          included: true,
+        },
+        { text: '연속 실패 임계치 & 30일 시간별 통계', included: true },
+      ],
+    },
+    {
+      id: 'Business',
+      badge: 'PRODUCTION',
+      title: business.displayName || 'Business',
+      price: '$20',
+      unit: '/ month',
+      description: '중단 없는 가용성이 필수적인 프로덕션 비즈니스',
+      maxTargetsLabel: `${business.maxTargets}개`,
+      minIntervalLabel: formatIntervalText(business.minIntervalSeconds),
+      kakaoLabel: business.allowKakaoAlert ? `월 ${business.monthlyKakaoQuota}건` : '미지원',
+      features: [
+        { text: `감시 대상 최대 ${business.maxTargets}개`, included: true },
+        { text: `${formatIntervalText(business.minIntervalSeconds)} 초고속 실시간 점검`, included: true },
+        {
+          text: business.allowKakaoAlert
+            ? `카카오 알림톡 / SMS 월 ${business.monthlyKakaoQuota}건`
+            : '카카오 알림톡 / SMS 미지원',
+          included: business.allowKakaoAlert,
+        },
+        {
+          text: `Slack & Discord 웹훅 무제한 (최대 ${business.maxAlertChannels}개 수신처)`,
+          included: true,
+        },
+        { text: '24/7 우선 기술 지원', included: true },
+      ],
+    },
+  ];
+}
+
+export function PricingClient({
+  viewer,
+  policies = DEFAULT_PLAN_POLICIES,
+}: {
+  viewer: PricingViewerContext;
+  policies?: PlanPolicyMap;
+}) {
+  const plans = buildPlans(policies);
+  const currentTier = normalizePlanKey(viewer.planTier);
   const [selectedPlan, setSelectedPlan] = useState<PlanSpec | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const tierOrder: Record<'Free' | 'Starter' | 'Business', number> = {
+  const tierOrder: Record<PlanKey, number> = {
     Free: 0,
     Starter: 1,
     Business: 2,
@@ -199,7 +239,7 @@ export function PricingClient({ viewer }: { viewer: PricingViewerContext }) {
 
         {/* 3 Plan Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {PLANS.map((plan) => {
+          {plans.map((plan) => {
             const isCurrent = viewer.isLoggedIn && currentTier === plan.id;
             const isUpgrade = viewer.isLoggedIn && tierOrder[plan.id] > tierOrder[currentTier];
             const isDowngrade = viewer.isLoggedIn && tierOrder[plan.id] < tierOrder[currentTier];
@@ -363,15 +403,19 @@ export function PricingClient({ viewer }: { viewer: PricingViewerContext }) {
               <tbody className="divide-y font-mono" style={{ borderColor: 'var(--border-subtle)' }}>
                 <tr>
                   <td className="py-3 px-5 font-sans font-semibold">최대 감시 대상</td>
-                  <td className="py-3 px-5">2개</td>
-                  <td className="py-3 px-5 font-bold">10개</td>
-                  <td className="py-3 px-5 font-bold">50개</td>
+                  <td className="py-3 px-5">{policies.Free.maxTargets}개</td>
+                  <td className="py-3 px-5 font-bold">{policies.Starter.maxTargets}개</td>
+                  <td className="py-3 px-5 font-bold">{policies.Business.maxTargets}개</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-5 font-sans font-semibold">최소 점검 주기</td>
-                  <td className="py-3 px-5">300초 (5분)</td>
-                  <td className="py-3 px-5 font-bold">60초 (1분)</td>
-                  <td className="py-3 px-5 font-bold">30초</td>
+                  <td className="py-3 px-5">{formatIntervalText(policies.Free.minIntervalSeconds)}</td>
+                  <td className="py-3 px-5 font-bold">
+                    {formatIntervalText(policies.Starter.minIntervalSeconds)}
+                  </td>
+                  <td className="py-3 px-5 font-bold">
+                    {formatIntervalText(policies.Business.minIntervalSeconds)}
+                  </td>
                 </tr>
                 <tr>
                   <td className="py-3 px-5 font-sans font-semibold">연속 실패 임계치</td>
@@ -381,15 +425,31 @@ export function PricingClient({ viewer }: { viewer: PricingViewerContext }) {
                 </tr>
                 <tr>
                   <td className="py-3 px-5 font-sans font-semibold">카카오 알림톡 / SMS</td>
-                  <td className="py-3 px-5 text-zinc-400">미지원</td>
-                  <td className="py-3 px-5">월 50건</td>
-                  <td className="py-3 px-5">월 300건</td>
+                  <td className="py-3 px-5 text-zinc-400">
+                    {policies.Free.allowKakaoAlert
+                      ? `월 ${policies.Free.monthlyKakaoQuota}건`
+                      : '미지원'}
+                  </td>
+                  <td className="py-3 px-5">
+                    {policies.Starter.allowKakaoAlert
+                      ? `월 ${policies.Starter.monthlyKakaoQuota}건`
+                      : '미지원'}
+                  </td>
+                  <td className="py-3 px-5">
+                    {policies.Business.allowKakaoAlert
+                      ? `월 ${policies.Business.monthlyKakaoQuota}건`
+                      : '미지원'}
+                  </td>
                 </tr>
                 <tr>
                   <td className="py-3 px-5 font-sans font-semibold">Slack · Discord 웹훅</td>
-                  <td className="py-3 px-5">최대 2개 수신처</td>
-                  <td className="py-3 px-5">최대 10개 (무제한 발송)</td>
-                  <td className="py-3 px-5">최대 30개 (무제한 발송)</td>
+                  <td className="py-3 px-5">최대 {policies.Free.maxAlertChannels}개 수신처</td>
+                  <td className="py-3 px-5">
+                    최대 {policies.Starter.maxAlertChannels}개 (무제한 발송)
+                  </td>
+                  <td className="py-3 px-5">
+                    최대 {policies.Business.maxAlertChannels}개 (무제한 발송)
+                  </td>
                 </tr>
               </tbody>
             </table>

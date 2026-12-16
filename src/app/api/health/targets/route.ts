@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, memoryStore, pool, queryDB } from '@/lib/db';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getLivePlanPolicy } from '@/lib/plan-policy-server';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
 
@@ -10,10 +10,23 @@ async function getAuthSession(request: NextRequest) {
   // 1. NextAuth user session check
   const session = await getServerSession(authOptions);
   if (session?.user) {
+    const userId = (session.user as any).id || null;
+    let planTier = (session.user as any).planTier || 'Free';
+    if (userId) {
+      try {
+        const subs = await queryDB<{ plan_tier: string }>(
+          'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
+          [userId]
+        );
+        if (subs[0]?.plan_tier) planTier = subs[0].plan_tier;
+      } catch {
+        // Fallback to session planTier
+      }
+    }
     return {
       isAuthenticated: true,
-      userId: (session.user as any).id || null,
-      planTier: (session.user as any).planTier || 'Free',
+      userId,
+      planTier,
       isAdmin: false,
     };
   }
@@ -62,7 +75,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    const policy = await getLivePlanPolicy(auth.planTier, auth.isAdmin);
     const interval = parseInt(body.interval_seconds) || policy.defaultIntervalSeconds;
     const timeout = Math.min(30, Math.max(1, parseInt(body.timeout_seconds) || 2));
     const parsedThreshold = parseInt(body.fail_threshold);
@@ -147,7 +160,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    const policy = await getLivePlanPolicy(auth.planTier, auth.isAdmin);
     const interval = parseInt(body.interval_seconds) || policy.defaultIntervalSeconds;
     const timeout = Math.min(30, Math.max(1, parseInt(body.timeout_seconds) || 2));
     const parsedThreshold = parseInt(body.fail_threshold);

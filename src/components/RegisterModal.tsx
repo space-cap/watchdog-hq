@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getPlanPolicy, PlanPolicyMap } from '@/lib/plan-policy';
 import { HealthStatusTarget } from '@/components/APICard';
 
 interface RegisterModalProps {
@@ -10,11 +10,12 @@ interface RegisterModalProps {
   onClose: () => void;
   onSuccess: () => void;
   planTier?: string;
+  planPolicies?: PlanPolicyMap;
   isAdmin?: boolean;
   editingTarget?: HealthStatusTarget | null;
 }
 
-const INTERVAL_OPTIONS = [
+const BASE_INTERVAL_OPTIONS = [
   { value: 300, label: '300초 (5분 · Free)' },
   { value: 60, label: '60초 (1분 · Starter+)' },
   { value: 30, label: '30초 (Business+)' },
@@ -26,11 +27,27 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   onClose,
   onSuccess,
   planTier = 'Free',
+  planPolicies,
   isAdmin = false,
   editingTarget = null,
 }) => {
-  const policy = getPlanPolicy(planTier, isAdmin);
+  const policy = getPlanPolicy(planTier, isAdmin, planPolicies);
   const isEditMode = Boolean(editingTarget);
+  const intervalOptions = React.useMemo(() => {
+    const map = new Map<number, string>();
+    for (const opt of BASE_INTERVAL_OPTIONS) {
+      map.set(opt.value, opt.label);
+    }
+    if (!map.has(policy.minIntervalSeconds)) {
+      map.set(
+        policy.minIntervalSeconds,
+        `${policy.minIntervalSeconds}초 (${policy.planName} 최소 주기)`
+      );
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[0] - a[0])
+      .map(([value, label]) => ({ value, label }));
+  }, [policy.minIntervalSeconds, policy.planName]);
 
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -175,7 +192,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 onChange={(e) => setInterval(Number(e.target.value))}
                 className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 transition-colors"
               >
-                {INTERVAL_OPTIONS.map((opt) => {
+                {intervalOptions.map((opt) => {
                   const isLegacyKept =
                     isEditMode && editingTarget?.interval_seconds === opt.value;
                   return (

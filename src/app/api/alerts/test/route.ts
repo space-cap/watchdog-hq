@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { queryDB } from '@/lib/db';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getLivePlanPolicy } from '@/lib/plan-policy-server';
 import {
   sendSlackNotification,
   sendDiscordNotification,
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    const policy = await getLivePlanPolicy(auth.planTier, auth.isAdmin);
     if ((channel_type === 'kakao' || channel_type === 'sms') && !policy.allowKakaoAlert) {
       return NextResponse.json(
         {

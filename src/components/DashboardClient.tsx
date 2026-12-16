@@ -12,11 +12,13 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { AgentMonitorTab } from '@/components/AgentMonitorTab';
 import { MobileMenu } from '@/components/MobileMenu';
 import { BrandLogo } from '@/components/BrandLogo';
+import { PlanPolicyMap } from '@/lib/plan-policy';
 
 interface DashboardClientProps {
   initialHasSession: boolean;
   initialIsAdmin: boolean;
   initialPlanTier: string;
+  initialPlanPolicies?: PlanPolicyMap;
   initialUserName?: string | null;
   landingSlot: React.ReactNode;
 }
@@ -25,6 +27,7 @@ export function DashboardClient({
   initialHasSession,
   initialIsAdmin,
   initialPlanTier,
+  initialPlanPolicies,
   initialUserName,
   landingSlot,
 }: DashboardClientProps) {
@@ -101,7 +104,7 @@ export function DashboardClient({
     }
   };
 
-  const planTier = (session?.user as any)?.planTier || initialPlanTier || 'Free';
+  const planTier = initialPlanTier || (session?.user as any)?.planTier || 'Free';
   const displayName =
     session?.user?.name ||
     session?.user?.email?.split('@')[0] ||
@@ -426,6 +429,7 @@ export function DashboardClient({
         }}
         onSuccess={fetchStatus}
         planTier={planTier}
+        planPolicies={initialPlanPolicies}
         isAdmin={isAdmin && !hasSessionUser}
         editingTarget={editingTarget}
       />
@@ -434,6 +438,7 @@ export function DashboardClient({
         onClose={() => setIsAlertModalOpen(false)}
         initialTab={alertModalTab}
         planTier={planTier}
+        planPolicies={initialPlanPolicies}
         isAdmin={isAdmin && !hasSessionUser}
       />
       <TargetStatsModal

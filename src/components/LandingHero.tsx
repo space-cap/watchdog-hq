@@ -11,8 +11,19 @@ import {
 import { CopyCommandButton } from '@/components/CopyCommandButton';
 import { LandingCompare } from '@/components/LandingCompare';
 import { LandingFaq } from '@/components/LandingFaq';
+import { DEFAULT_PLAN_POLICIES, PlanPolicyMap } from '@/lib/plan-policy';
 
-export function LandingHero() {
+function formatLandingInterval(seconds: number): string {
+  if (seconds >= 60 && seconds % 60 === 0) {
+    return `${seconds / 60}분`;
+  }
+  return `${seconds}초`;
+}
+
+export function LandingHero({ policies = DEFAULT_PLAN_POLICIES }: { policies?: PlanPolicyMap }) {
+  const free = policies.Free;
+  const starter = policies.Starter;
+  const business = policies.Business;
   const installCmd = 'curl -fsSL https://get.watchdog.co.kr/agent.sh | sh';
 
   return (
@@ -365,19 +376,29 @@ export function LandingHero() {
               <ul className="space-y-3.5 text-xs border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>감시 대상 2개</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    감시 대상 {free.maxTargets}개
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>5분 점검 주기</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    {formatLandingInterval(free.minIntervalSeconds)} 점검 주기
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>슬랙 &amp; 디스코드 웹훅</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    슬랙 &amp; 디스코드 웹훅 (최대 {free.maxAlertChannels}개)
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <span className="w-4 text-center font-mono text-zinc-400 dark:text-zinc-600 font-bold">—</span>
-                  <span className="pricing-feature-disabled" style={{ color: 'var(--pricing-text-muted)' }}>카카오 알림톡 미지원</span>
+                  <span className="pricing-feature-disabled" style={{ color: 'var(--pricing-text-muted)' }}>
+                    {free.allowKakaoAlert
+                      ? `카카오 알림톡 ${free.monthlyKakaoQuota}건 / 월`
+                      : '카카오 알림톡 미지원'}
+                  </span>
                 </li>
               </ul>
             </div>
@@ -404,19 +425,29 @@ export function LandingHero() {
               <ul className="space-y-3.5 text-xs border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>감시 대상 10개</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    감시 대상 {starter.maxTargets}개
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>1분 고속 점검 주기</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    {formatLandingInterval(starter.minIntervalSeconds)} 고속 점검 주기
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>카카오 알림톡 50건 / 월</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    {starter.allowKakaoAlert
+                      ? `카카오 알림톡 ${starter.monthlyKakaoQuota}건 / 월`
+                      : '카카오 알림톡 미지원'}
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>슬랙 &amp; 디스코드 무제한</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    슬랙 &amp; 디스코드 무제한 (최대 {starter.maxAlertChannels}개)
+                  </span>
                 </li>
               </ul>
             </div>
@@ -440,19 +471,29 @@ export function LandingHero() {
               <ul className="space-y-3.5 text-xs border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>감시 대상 50개</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    감시 대상 {business.maxTargets}개
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>30초 초고속 실시간 점검</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    {formatLandingInterval(business.minIntervalSeconds)} 초고속 실시간 점검
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>카카오 알림톡 300건 / 월</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    {business.allowKakaoAlert
+                      ? `카카오 알림톡 ${business.monthlyKakaoQuota}건 / 월`
+                      : '카카오 알림톡 미지원'}
+                  </span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 font-bold" />
-                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>24/7 우선 기술 지원</span>
+                  <span className="pricing-feature-text" style={{ color: 'var(--pricing-text)' }}>
+                    24/7 우선 기술 지원 (수신처 {business.maxAlertChannels}개)
+                  </span>
                 </li>
               </ul>
             </div>

@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import bcrypt from 'bcryptjs';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getLivePlanPolicy } from '@/lib/plan-policy-server';
 
 async function getAuthenticatedUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
@@ -46,7 +46,7 @@ export async function GET() {
       }
 
       const planTier = subRes.rows[0]?.plan_tier || 'Free';
-      const policy = getPlanPolicy(planTier, false);
+      const policy = await getLivePlanPolicy(planTier, false);
 
       return NextResponse.json({
         id: user.id,
@@ -78,7 +78,7 @@ export async function GET() {
       [userId, true]
     );
     const planTier = subs[0]?.plan_tier || 'Free';
-    const policy = getPlanPolicy(planTier, false);
+    const policy = await getLivePlanPolicy(planTier, false);
 
     return NextResponse.json({
       id: user.id,

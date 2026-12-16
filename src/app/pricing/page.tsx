@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
 import { getPlanPolicy } from '@/lib/plan-policy';
+import { getAllPlanPolicies } from '@/lib/plan-policy-server';
 import { PricingClient, PricingViewerContext } from '@/components/PricingClient';
 
 export const dynamic = 'force-dynamic';
@@ -18,17 +19,21 @@ export const metadata: Metadata = {
 };
 
 export default async function PricingPage() {
-  const session = await getServerSession(authOptions);
+  const [session, policies] = await Promise.all([
+    getServerSession(authOptions),
+    getAllPlanPolicies(),
+  ]);
   const userId = (session?.user as any)?.id;
 
+  const freePolicy = getPlanPolicy('Free', false, policies);
   let viewer: PricingViewerContext = {
     isLoggedIn: false,
     email: null,
     name: null,
     planTier: 'Free',
     targetCount: 0,
-    maxTargets: 2,
-    minIntervalSeconds: 300,
+    maxTargets: freePolicy.maxTargets,
+    minIntervalSeconds: freePolicy.minIntervalSeconds,
   };
 
   if (session?.user && userId) {
@@ -67,7 +72,7 @@ export default async function PricingPage() {
       // Fallback to session values
     }
 
-    const policy = getPlanPolicy(planTier, false);
+    const policy = getPlanPolicy(planTier, false, policies);
     viewer = {
       isLoggedIn: true,
       email: session.user.email || null,
@@ -79,5 +84,5 @@ export default async function PricingPage() {
     };
   }
 
-  return <PricingClient viewer={viewer} />;
+  return <PricingClient viewer={viewer} policies={policies} />;
 }

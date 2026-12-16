@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { DB_TYPE, pool, queryDB, memoryStore } from './db';
-import { getPlanPolicy } from './plan-policy';
+import { getLivePlanPolicy } from './plan-policy-server';
 
 const SOLAPI_API_KEY = process.env.SOLAPI_API_KEY || '';
 const SOLAPI_API_SECRET = process.env.SOLAPI_API_SECRET || '';
@@ -273,12 +273,12 @@ async function checkUserKakaoQuota(userId?: string): Promise<{ allowed: boolean;
       [userId]
     );
     const planTier = subs[0]?.plan_tier || 'Free';
-    const policy = getPlanPolicy(planTier, false);
+    const policy = await getLivePlanPolicy(planTier, false);
 
     if (!policy.allowKakaoAlert) {
       return {
         allowed: false,
-        reason: 'Free 플랜에서는 카카오 알림톡/SMS가 지원되지 않습니다.',
+        reason: `${policy.planName} 플랜에서는 카카오 알림톡/SMS가 지원되지 않습니다.`,
       };
     }
 

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { getPlanPolicy } from '@/lib/plan-policy';
+import { getPlanPolicy, PlanPolicyMap } from '@/lib/plan-policy';
 
 export interface AlertChannel {
   id: number;
@@ -29,6 +29,7 @@ interface AlertSettingsModalProps {
   onClose: () => void;
   initialTab?: 'channels' | 'logs';
   planTier?: string;
+  planPolicies?: PlanPolicyMap;
   isAdmin?: boolean;
 }
 
@@ -37,9 +38,10 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
   onClose,
   initialTab = 'channels',
   planTier = 'Free',
+  planPolicies,
   isAdmin = false,
 }) => {
-  const policy = getPlanPolicy(planTier, isAdmin);
+  const policy = getPlanPolicy(planTier, isAdmin, planPolicies);
   const [modalTab, setModalTab] = useState<'channels' | 'logs'>(initialTab);
   const [channels, setChannels] = useState<AlertChannel[]>([]);
   const [alertLogs, setAlertLogs] = useState<AlertLogItem[]>([]);
@@ -292,10 +294,10 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
             {isKakaoLocked ? (
               <div className="p-3 rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-200 space-y-1.5">
                 <p className="font-semibold">
-                  🔒 카카오 알림톡/SMS는 Starter(월 50건) · Business(월 300건) 플랜 전용 기능입니다.
+                  🔒 카카오 알림톡/SMS는 {planPolicies ? `Starter(월 ${planPolicies.Starter.monthlyKakaoQuota}건) · Business(월 ${planPolicies.Business.monthlyKakaoQuota}건)` : '유료'} 플랜 전용 기능입니다.
                 </p>
                 <p className="text-[11px] opacity-90">
-                  현재 Free 플랜에서는 Slack 및 Discord 웹훅 알림을 이용하실 수 있습니다.
+                  현재 {policy.planName} 플랜에서는 Slack 및 Discord 웹훅 알림을 이용하실 수 있습니다.
                 </p>
                 <Link
                   href="/pricing"

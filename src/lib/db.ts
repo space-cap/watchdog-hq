@@ -101,6 +101,19 @@ async function initSqliteTables() {
         error_message TEXT DEFAULT '',
         sent_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
+      `CREATE TABLE IF NOT EXISTS plan_policies (
+        plan_key TEXT PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        max_targets INTEGER NOT NULL,
+        min_interval_seconds INTEGER NOT NULL,
+        max_alert_channels INTEGER NOT NULL,
+        allow_kakao_alert INTEGER DEFAULT 0,
+        monthly_kakao_quota INTEGER DEFAULT 0,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );`,
+      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Free', 'Free', 2, 300, 2, 0, 0);`,
+      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Starter', 'Starter Team', 10, 60, 10, 1, 50);`,
+      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Business', 'Business', 50, 30, 30, 1, 300);`,
       `CREATE TABLE IF NOT EXISTS admin_audit_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         admin_user_id TEXT,
@@ -316,7 +329,8 @@ export async function queryDB<T>(text: string, params: any[] = []): Promise<T[]>
             col === 'is_active' ||
             col === 'is_success' ||
             col === 'is_down_alerted' ||
-            col === 'is_verified'
+            col === 'is_verified' ||
+            col === 'allow_kakao_alert'
           ) {
             val = val === 1 || val === true;
           }

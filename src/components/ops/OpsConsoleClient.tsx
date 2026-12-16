@@ -10,12 +10,14 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Sliders,
   Trash2,
   Users,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { OpsPinGate } from '@/components/ops/OpsPinGate';
+import { PlanKey, PlanPolicyRecord } from '@/lib/plan-policy';
 
 interface OpsConsoleClientProps {
   portalKey: string;
@@ -24,7 +26,7 @@ interface OpsConsoleClientProps {
   initialUnlocked: boolean;
 }
 
-type OpsTab = 'overview' | 'users' | 'targets' | 'system';
+type OpsTab = 'overview' | 'users' | 'plans' | 'targets' | 'system';
 
 interface OverviewData {
   users: { total: number; plans: Record<string, number> };
@@ -121,6 +123,8 @@ export function OpsConsoleClient({
 
   const [partitions, setPartitions] = useState<OpsPartitionRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
+  const [policyDrafts, setPolicyDrafts] = useState<Record<string, PlanPolicyRecord>>({});
+  const [savingPlanKey, setSavingPlanKey] = useState<string | null>(null);
 
   const fetchJson = useCallback(async (url: string) => {
     const res = await fetch(url);
@@ -159,6 +163,14 @@ export function OpsConsoleClient({
           };
         }
         setPlanDrafts(drafts);
+      } else if (activeTab === 'plans') {
+        const data = await fetchJson('/api/ops/plans');
+        const list: PlanPolicyRecord[] = data.plans || [];
+        const drafts: Record<string, PlanPolicyRecord> = {};
+        for (const p of list) {
+          drafts[p.planKey] = { ...p };
+        }
+        setPolicyDrafts(drafts);
       } else if (activeTab === 'targets') {
         const params = new URLSearchParams();
         if (targetSearch) params.set('q', targetSearch);
@@ -216,6 +228,41 @@ export function OpsConsoleClient({
       loadCurrentTab();
     } catch (err) {
       setErrorMsg((err as Error).message);
+    }
+  };
+
+  const handleSavePlanPolicy = async (planKey: PlanKey) => {
+    const draft = policyDrafts[planKey];
+    if (!draft) return;
+    setNotice(null);
+    setErrorMsg(null);
+    setSavingPlanKey(planKey);
+    try {
+      const res = await fetch('/api/ops/plans', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planKey,
+          displayName: draft.displayName,
+          maxTargets: draft.maxTargets,
+          minIntervalSeconds: draft.minIntervalSeconds,
+          maxAlertChannels: draft.maxAlertChannels,
+          allowKakaoAlert: draft.allowKakaoAlert,
+          monthlyKakaoQuota: draft.allowKakaoAlert ? draft.monthlyKakaoQuota : 0,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || '요금제 정책 저장 실패');
+      }
+      setNotice(
+        `${planKey} 플랜 정책을 저장했습니다. (타겟 ${data.plan.maxTargets}개 / 최소 ${data.plan.minIntervalSeconds}초 / 수신처 ${data.plan.maxAlertChannels}개)`
+      );
+      loadCurrentTab();
+    } catch (err) {
+      setErrorMsg((err as Error).message);
+    } finally {
+      setSavingPlanKey(null);
     }
   };
 
@@ -327,6 +374,7 @@ export function OpsConsoleClient({
               [
                 { id: 'overview', label: '전체 현황', icon: Activity },
                 { id: 'users', label: '회원 · 요금제', icon: Users },
+                { id: 'plans', label: '요금제 정책', icon: Sliders },
                 { id: 'targets', label: '전체 타겟', icon: Radio },
                 { id: 'system', label: '파티션 · 감사 로그', icon: Database },
               ] as const
@@ -559,6 +607,174 @@ export function OpsConsoleClient({
                             className="btn-primary py-1 px-3 text-[11px]"
                           >
                             저장
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2.5: PLAN POLICIES */}
+        {activeTab === 'plans' && (
+          <div className="space-y-4">
+            <div className="instrument-card p-4 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              각 요금제의 <strong style={{ color: 'var(--text-primary)' }}>감시 대상 수 · 최소 점검 주기 · 알림 수신처 한도 · 카카오 알림톡 허용 및 월 발송 한도</strong>를
+              코드 배포 없이 즉시 조정할 수 있습니다. 저장 시 <code className="font-mono">/pricing</code> 안내 및 모든 API 제한에 실시간 반영됩니다.
+            </div>
+
+            <div className="instrument-card overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr
+                    className="border-b font-mono"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                    }}
+                  >
+                    <th className="py-3 px-4">플랜</th>
+                    <th className="py-3 px-4">최대 감시 대상 (개)</th>
+                    <th className="py-3 px-4">최소 점검 주기 (초)</th>
+                    <th className="py-3 px-4">최대 알림 수신처 (개)</th>
+                    <th className="py-3 px-4">카카오 알림톡/SMS</th>
+                    <th className="py-3 px-4">월 알림톡 한도 (건)</th>
+                    <th className="py-3 px-4 text-right">저장</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800">
+                  {(['Free', 'Starter', 'Business'] as PlanKey[]).map((planKey) => {
+                    const draft = policyDrafts[planKey];
+                    if (!draft) return null;
+                    return (
+                      <tr key={planKey}>
+                        <td className="py-3 px-4 font-mono">
+                          <div className="font-bold" style={{ color: 'var(--text-primary)' }}>
+                            {planKey}
+                          </div>
+                          <div className="text-[10px] text-zinc-500">{draft.displayName}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="number"
+                            min={1}
+                            max={10000}
+                            value={draft.maxTargets}
+                            onChange={(e) =>
+                              setPolicyDrafts((prev) => ({
+                                ...prev,
+                                [planKey]: { ...draft, maxTargets: Number(e.target.value) },
+                              }))
+                            }
+                            className="w-24 px-2.5 py-1.5 rounded border text-xs font-mono"
+                            style={{
+                              backgroundColor: 'var(--bg-surface-elevated)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="number"
+                            min={5}
+                            max={86400}
+                            value={draft.minIntervalSeconds}
+                            onChange={(e) =>
+                              setPolicyDrafts((prev) => ({
+                                ...prev,
+                                [planKey]: { ...draft, minIntervalSeconds: Number(e.target.value) },
+                              }))
+                            }
+                            className="w-24 px-2.5 py-1.5 rounded border text-xs font-mono"
+                            style={{
+                              backgroundColor: 'var(--bg-surface-elevated)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="number"
+                            min={1}
+                            max={500}
+                            value={draft.maxAlertChannels}
+                            onChange={(e) =>
+                              setPolicyDrafts((prev) => ({
+                                ...prev,
+                                [planKey]: { ...draft, maxAlertChannels: Number(e.target.value) },
+                              }))
+                            }
+                            className="w-24 px-2.5 py-1.5 rounded border text-xs font-mono"
+                            style={{
+                              backgroundColor: 'var(--bg-surface-elevated)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <label className="inline-flex items-center gap-2 cursor-pointer font-mono">
+                            <input
+                              type="checkbox"
+                              checked={draft.allowKakaoAlert}
+                              onChange={(e) =>
+                                setPolicyDrafts((prev) => ({
+                                  ...prev,
+                                  [planKey]: {
+                                    ...draft,
+                                    allowKakaoAlert: e.target.checked,
+                                    monthlyKakaoQuota: e.target.checked
+                                      ? draft.monthlyKakaoQuota || 50
+                                      : 0,
+                                  },
+                                }))
+                              }
+                              className="rounded border-zinc-400"
+                            />
+                            <span
+                              className={`text-[11px] font-bold ${
+                                draft.allowKakaoAlert
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-zinc-500'
+                              }`}
+                            >
+                              {draft.allowKakaoAlert ? '허용' : '차단'}
+                            </span>
+                          </label>
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="number"
+                            min={0}
+                            max={100000}
+                            disabled={!draft.allowKakaoAlert}
+                            value={draft.allowKakaoAlert ? draft.monthlyKakaoQuota : 0}
+                            onChange={(e) =>
+                              setPolicyDrafts((prev) => ({
+                                ...prev,
+                                [planKey]: {
+                                  ...draft,
+                                  monthlyKakaoQuota: Number(e.target.value),
+                                },
+                              }))
+                            }
+                            className="w-24 px-2.5 py-1.5 rounded border text-xs font-mono disabled:opacity-40"
+                            style={{
+                              backgroundColor: 'var(--bg-surface-elevated)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            disabled={savingPlanKey === planKey}
+                            onClick={() => handleSavePlanPolicy(planKey)}
+                            className="btn-primary py-1.5 px-3 text-[11px] disabled:opacity-50"
+                          >
+                            {savingPlanKey === planKey ? '저장 중...' : '저장'}
                           </button>
                         </td>
                       </tr>
