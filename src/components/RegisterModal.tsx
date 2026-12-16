@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { getPlanPolicy } from '@/lib/plan-policy';
 import { HealthStatusTarget } from '@/components/APICard';
 
@@ -118,8 +119,19 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
         {/* Error Alert */}
         {error && (
-          <div className="mt-4 p-3 rounded-lg bg-red-50 dark:bg-pink-950/60 border border-red-200 dark:border-pink-500/30 text-xs text-red-600 dark:text-pink-300">
-            ⚠️ {error}
+          <div className="mt-4 p-3 rounded-lg bg-red-50 dark:bg-pink-950/60 border border-red-200 dark:border-pink-500/30 text-xs text-red-600 dark:text-pink-300 space-y-1.5">
+            <div>⚠️ {error}</div>
+            {(error.includes('플랜') || error.includes('업그레이드')) && (
+              <div>
+                <Link
+                  href="/pricing"
+                  onClick={onClose}
+                  className="inline-flex items-center font-semibold underline text-cyan-700 dark:text-cyan-300"
+                >
+                  요금제 비교 및 업그레이드 안내 보기 →
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
@@ -180,7 +192,14 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 })}
               </select>
               <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                현재 {policy.planName} 플랜 최소 주기: {policy.minIntervalSeconds}초
+                현재 {policy.planName} 플랜 최소 주기: {policy.minIntervalSeconds}초 ·{' '}
+                <Link
+                  href="/pricing"
+                  onClick={onClose}
+                  className="underline text-cyan-600 dark:text-cyan-400 hover:opacity-80"
+                >
+                  요금제 안내
+                </Link>
               </p>
             </div>
 

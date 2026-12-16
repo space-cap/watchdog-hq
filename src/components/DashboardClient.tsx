@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { Radio, Monitor, Bell, Plus, LogOut, Settings, History } from 'lucide-react';
+import { Radio, Monitor, Bell, Plus, LogOut, Settings, History, Sparkles } from 'lucide-react';
 import { APICard, HealthStatusTarget } from '@/components/APICard';
 import { RegisterModal } from '@/components/RegisterModal';
 import { AlertSettingsModal } from '@/components/AlertSettingsModal';
@@ -139,6 +139,14 @@ export function DashboardClient({
               {hasSessionUser ? (
                 /* Authenticated User Status */
                 <div className="hidden md:flex items-center gap-2 pl-2">
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors"
+                    title="요금제 비교 및 업그레이드"
+                  >
+                    <Sparkles size={12} />
+                    <span>{planTier.toLowerCase() === 'free' ? '업그레이드' : '요금제'}</span>
+                  </Link>
                   <Link
                     href="/settings"
                     title="마이페이지 · 설정"
@@ -368,6 +376,9 @@ export function DashboardClient({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-zinc-600 dark:text-zinc-400">
+            <Link href="/pricing" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+              요금제 안내
+            </Link>
             <Link href="/docs/agent-install" className="hover:text-zinc-900 dark:hover:text-zinc-200">
               에이전트 설치
             </Link>

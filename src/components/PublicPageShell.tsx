@@ -23,6 +23,12 @@ export function PublicPageShell({ children }: PublicPageShellProps) {
 
               <nav aria-label="문서 및 비교 메뉴" className="hidden md:flex items-center gap-5 text-xs font-semibold">
                 <Link
+                  href="/pricing"
+                  className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+                >
+                  요금제
+                </Link>
+                <Link
                   href="/docs/agent-install"
                   className="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
                 >
@@ -75,6 +81,9 @@ export function PublicPageShell({ children }: PublicPageShellProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-zinc-600 dark:text-zinc-400">
+          <Link href="/pricing" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+            요금제 안내
+          </Link>
           <Link href="/docs/agent-install" className="hover:text-zinc-900 dark:hover:text-zinc-200">
             에이전트 설치 가이드
           </Link>

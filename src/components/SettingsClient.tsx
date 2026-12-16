@@ -190,9 +190,14 @@ export function SettingsClient({ initialProfile }: SettingsClientProps) {
                 현재 요금제 및 사용량
               </h2>
             </div>
-            <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-              {profile.planTier} 플랜
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                {profile.planTier} 플랜
+              </span>
+              <Link href="/pricing" className="btn-primary py-1 px-3 text-xs">
+                요금제 비교 · 업그레이드
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">

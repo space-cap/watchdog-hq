@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Radio, Monitor, Bell, Plus, Settings } from 'lucide-react';
+import { X, Radio, Monitor, Bell, Plus, Settings, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 
@@ -137,6 +137,14 @@ export function MobileMenu({
 
         {/* Footer Auth */}
         <div className="mt-auto px-4 py-4 space-y-2">
+          <Link
+            href="/pricing"
+            onClick={onClose}
+            className="w-full py-2.5 px-4 rounded-lg text-sm font-bold flex items-center justify-center gap-2 border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+          >
+            <Sparkles size={15} />
+            요금제 · 업그레이드
+          </Link>
           {session?.user ? (
             <>
               <Link
