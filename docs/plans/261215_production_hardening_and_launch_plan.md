@@ -12,7 +12,7 @@
 | :---: | :--- | :--- | :--- |
 | **P0 (즉시)** | **Phase 1: 안정화 & 환경 정렬** *(완료)* | 알림 유실 방지, OAuth 에러 차단, 배포·환경변수 동기화 | `report/route.ts`, `notifier.ts`, `login`, Vercel, Checker |
 | **P1 (핵심)** | **Phase 2: 제품 완성도 강화** *(완료)* | 상세 통계 모달, 연속 실패 임계치·알림 이력, 마이페이지 | `TargetStatsModal`, `alert_logs`, `/settings` |
-| **P1 (운영)** | **Phase 3: 인프라 · 보안 · 백업** | DB 일일 백업, 파티션 크론 무인화, 운영 시크릿 교체 | OCI VM cron, `pg_dump`, 환경변수 |
+| **P1 (운영)** | **Phase 3: 인프라 · 보안 · 백업** *(완료)* | DB 일일 백업, 파티션 크론 무인화, 운영 시크릿 교체 | OCI VM cron, `pg_dump`, 환경변수 |
 | **P2 (확장)** | **Phase 4: SaaS 수익화 & 바이럴** | 공개 상태 페이지, 토스페이먼츠 결제, 에이전트 멀티테넌트 | `/status/[slug]`, 결제 웹훅, `AgentMonitorTab` |
 
 ---
@@ -68,22 +68,19 @@
 
 ---
 
-## 4. Phase 3 — 인프라 · 보안 · 백업 자동화 (P1)
+## 4. Phase 3 — 인프라 · 보안 · 백업 자동화 (P1) *(완료)*
 
-### 4.1 오라클 DB (`134.185.117.166`) 일일 자동 백업
-* Docker PostgreSQL 컨테이너 대상 일일 `pg_dump -Fc` 백업 스크립트 작성 및 VM `crontab` 등록 (매일 새벽 03:00 KST 실행, 최근 14일분 보관 로테이션).
-* 복구 리허설(`pg_restore`) 1회 검증으로 실제 복원 가능 여부 확인.
+### 4.1 오라클 DB (`134.185.117.166`) 일일 자동 백업 *(완료)*
+* DB 서버(`134.185.117.166`)와 분리된 `140.245.64.172` VM(`/home/ubuntu/db-backups/dumps/`)에 교차 저장 방식으로 PostgreSQL 17(`postgres:17-alpine`) 기반 일일 `pg_dump -Fc` 스크립트(`/home/ubuntu/db-backups/backup_postgres.sh`) 배포 및 `crontab` 등록 (`0 18 * * *` = 매일 새벽 03:00 KST, 최근 14일분 보관 로테이션).
+* 복구 리허설(`pg_restore`) 1회 검증 완료 (`watchdogdb_20261216_173137.dump` → 임시 PostgreSQL 17 컨테이너 복원 및 테이블 행 수 일치 확인).
 
-### 4.2 월별 파티션 관리 크론 자동화
-* `140.245.64.172` (또는 `134.185.117.166`) `crontab`에 매월 1일 `POST /api/cron/partitions` 호출 등록:
-  ```cron
-  0 1 1 * * curl -fsS -X POST -H "Authorization: Bearer <AUTH_TOKEN>" https://watchdog-hq.vercel.app/api/cron/partitions > /dev/null
-  ```
+### 4.2 월별 파티션 관리 크론 자동화 *(완료)*
+* `140.245.64.172` `crontab`에 매월 1일 `POST /api/cron/partitions` 실행 스크립트(`/home/ubuntu/db-backups/sync_partitions.sh`, `CRON_SECRET` 분리 보관) 등록 완료 (`0 1 1 * *`).
 
-### 4.3 정식 오픈 전 운영 보안 시크릿 로테이션
-* 개발 단계 기본값(`watchdog-secret-token` 등)을 정식 오픈 직전에 모두 고강도 랜덤 문자열(32바이트+)로 일괄 교체:
-  * `CHECKER_TOKEN` (Vercel `.env` ↔ `140.245.64.172` `/home/ubuntu/watchdog-checker/config.json`)
-  * `AUTH_TOKEN`, `NEXTAUTH_SECRET`, `CRON_SECRET`
+### 4.3 정식 오픈 전 운영 보안 시크릿 로테이션 *(완료)*
+* 32바이트(64자 hex) 랜덤 시크릿으로 일괄 교체 및 동기화 완료:
+  * `CHECKER_TOKEN` (Vercel Production ↔ `.env`/`.env.local` ↔ `140.245.64.172` `/home/ubuntu/watchdog-checker/config.json`)
+  * `AUTH_TOKEN`, `NEXTAUTH_SECRET`, `CRON_SECRET` (Vercel Production · 로컬 환경파일 · 파티션 크론 동기화)
 
 ---
 
@@ -106,5 +103,5 @@
 
 - [x] **Phase 1 완료:** 알림 `await` 적용, OAuth 미설정 방어, Checker 배치 버전 배포, Vercel 환경변수(`ADMIN_*`, `NEXT_PUBLIC_SITE_URL`) 적용 *(2026-12-16 완료)*
 - [x] **Phase 2 완료:** `TargetStatsModal` 그래프, `alert_logs` 이력, `fail_threshold`, `/settings` 마이페이지 구현 *(2026-12-16 완료)*
-- [ ] **Phase 3 완료:** 오라클 DB 일일 `pg_dump` 백업, 월별 파티션 크론 등록, 운영 시크릿 로테이션 완료
+- [x] **Phase 3 완료:** 오라클 DB 일일 `pg_dump` 백업, 월별 파티션 크론 등록, 운영 시크릿 로테이션 완료 *(2026-12-16 완료)*
 - [ ] **실전 장애 모의 테스트:** 테스트 API 중단 시 3초~10초 내 대시보드 `OFFLINE` 전환 + Slack/카카오 알림톡 실제 수신 + 복구 알림까지 End-to-End 1회 검증
