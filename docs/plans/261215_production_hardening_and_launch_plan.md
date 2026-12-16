@@ -10,14 +10,14 @@
 
 | 우선순위 | 단계 | 핵심 목표 | 주요 대상 |
 | :---: | :--- | :--- | :--- |
-| **P0 (즉시)** | **Phase 1: 안정화 & 환경 정렬** | 알림 유실 방지, OAuth 에러 차단, 배포·환경변수 동기화 | `report/route.ts`, `notifier.ts`, `login`, Vercel, Checker |
+| **P0 (즉시)** | **Phase 1: 안정화 & 환경 정렬** *(완료)* | 알림 유실 방지, OAuth 에러 차단, 배포·환경변수 동기화 | `report/route.ts`, `notifier.ts`, `login`, Vercel, Checker |
 | **P1 (핵심)** | **Phase 2: 제품 완성도 강화** | 상세 통계 모달, 연속 실패 임계치·알림 이력, 마이페이지 | `TargetStatsModal`, `alert_logs`, `/settings` |
 | **P1 (운영)** | **Phase 3: 인프라 · 보안 · 백업** | DB 일일 백업, 파티션 크론 무인화, 운영 시크릿 교체 | OCI VM cron, `pg_dump`, 환경변수 |
 | **P2 (확장)** | **Phase 4: SaaS 수익화 & 바이럴** | 공개 상태 페이지, 토스페이먼츠 결제, 에이전트 멀티테넌트 | `/status/[slug]`, 결제 웹훅, `AgentMonitorTab` |
 
 ---
 
-## 2. Phase 1 — 즉시 수정 및 운영 환경 정렬 (P0)
+## 2. Phase 1 — 즉시 수정 및 운영 환경 정렬 (P0) *(완료)*
 
 ### 2.1 Vercel 서버리스 알림 발송 유실 방지 (`await` 보강) *(완료)*
 * **현황:** `src/app/api/checker/report/route.ts`에서 `triggerTransitionAlert(item)`을, `src/lib/notifier.ts`에서 `sendSlackNotification` / `sendDiscordNotification` / `sendSolapiNotification`을 `await` 없이 호출하고 있습니다.
@@ -104,7 +104,7 @@
 
 ## 6. 최종 런칭 체크리스트
 
-- [ ] **Phase 1 완료:** 알림 `await` 적용, OAuth 미설정 방어, Checker 배치 버전 배포, Vercel 환경변수(`ADMIN_*`, `NEXT_PUBLIC_SITE_URL`) 적용
+- [x] **Phase 1 완료:** 알림 `await` 적용, OAuth 미설정 방어, Checker 배치 버전 배포, Vercel 환경변수(`ADMIN_*`, `NEXT_PUBLIC_SITE_URL`) 적용 *(2026-12-16 완료)*
 - [ ] **Phase 2 완료:** `TargetStatsModal` 그래프, `alert_logs` 이력, `fail_threshold`, `/settings` 마이페이지 구현
 - [ ] **Phase 3 완료:** 오라클 DB 일일 `pg_dump` 백업, 월별 파티션 크론 등록, 운영 시크릿 로테이션 완료
 - [ ] **실전 장애 모의 테스트:** 테스트 API 중단 시 3초~10초 내 대시보드 `OFFLINE` 전환 + Slack/카카오 알림톡 실제 수신 + 복구 알림까지 End-to-End 1회 검증
