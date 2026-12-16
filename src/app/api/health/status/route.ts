@@ -26,6 +26,8 @@ function formatTargetStatus(
     url: string;
     interval_seconds: number;
     timeout_seconds?: number;
+    fail_threshold?: number;
+    consecutive_failures?: number;
   },
   logs: LogSummary[]
 ) {
@@ -43,6 +45,8 @@ function formatTargetStatus(
     url: target.url,
     interval_seconds: target.interval_seconds,
     timeout_seconds: target.timeout_seconds ?? 2,
+    fail_threshold: target.fail_threshold ?? 2,
+    consecutive_failures: target.consecutive_failures ?? 0,
     status,
     last_check: latest ? latest.timestamp : null,
     last_latency_ms: latest ? latest.latency_ms : 0,
@@ -99,6 +103,8 @@ export async function GET(request: NextRequest) {
         url: string;
         interval_seconds: number;
         timeout_seconds: number;
+        fail_threshold: number;
+        consecutive_failures: number;
         logs: LogSummary[] | null;
       }>(
         `SELECT
@@ -107,6 +113,8 @@ export async function GET(request: NextRequest) {
            t.url,
            t.interval_seconds,
            t.timeout_seconds,
+           COALESCE(t.fail_threshold, 2) AS fail_threshold,
+           COALESCE(t.consecutive_failures, 0) AS consecutive_failures,
            recent.logs
          FROM health_targets t
          LEFT JOIN LATERAL (
@@ -141,7 +149,9 @@ export async function GET(request: NextRequest) {
     // SQLite development fallback
     const dbTargets = auth.isAdmin
       ? await queryDB<any>(
-          `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds
+          `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds,
+                  COALESCE(t.fail_threshold, 2) AS fail_threshold,
+                  COALESCE(t.consecutive_failures, 0) AS consecutive_failures
            FROM health_targets t
            WHERE t.is_active = $1
            ORDER BY t.created_at DESC`,
@@ -149,7 +159,9 @@ export async function GET(request: NextRequest) {
         )
       : auth.userId
         ? await queryDB<any>(
-            `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds
+            `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds,
+                    COALESCE(t.fail_threshold, 2) AS fail_threshold,
+                    COALESCE(t.consecutive_failures, 0) AS consecutive_failures
              FROM health_targets t
              WHERE t.is_active = $1 AND t.user_id = $2
              ORDER BY t.created_at DESC`,

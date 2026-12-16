@@ -58,6 +58,9 @@ async function initSqliteTables() {
         url TEXT NOT NULL,
         interval_seconds INTEGER DEFAULT 60,
         timeout_seconds INTEGER DEFAULT 5,
+        fail_threshold INTEGER DEFAULT 2,
+        consecutive_failures INTEGER DEFAULT 0,
+        is_down_alerted INTEGER DEFAULT 0,
         is_active INTEGER DEFAULT 1,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
@@ -87,6 +90,17 @@ async function initSqliteTables() {
         max_latency_ms INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (target_id, bucket_hour)
       );`,
+      `CREATE TABLE IF NOT EXISTS alert_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        target_id INTEGER,
+        user_id TEXT,
+        channel_type TEXT NOT NULL,
+        destination TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        is_success INTEGER DEFAULT 0,
+        error_message TEXT DEFAULT '',
+        sent_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );`,
       `CREATE TABLE IF NOT EXISTS admin_audit_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         admin_user_id TEXT,
@@ -114,6 +128,21 @@ async function initSqliteTables() {
     } catch {
       // Column already exists
     }
+    try {
+      await sqliteClient.execute('ALTER TABLE health_targets ADD COLUMN fail_threshold INTEGER DEFAULT 2;');
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute('ALTER TABLE health_targets ADD COLUMN consecutive_failures INTEGER DEFAULT 0;');
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute('ALTER TABLE health_targets ADD COLUMN is_down_alerted INTEGER DEFAULT 0;');
+    } catch {
+      // Column already exists
+    }
   } catch (error) {
     console.error('❌ Failed to initialize SQLite tables:', error);
   }
@@ -126,6 +155,9 @@ export interface MemoryTarget {
   url: string;
   interval_seconds: number;
   timeout_seconds: number;
+  fail_threshold: number;
+  consecutive_failures: number;
+  is_down_alerted: boolean;
   is_active: boolean;
   created_at: Date;
 }
@@ -150,13 +182,22 @@ class MemoryStore {
     return this.targets.filter((t) => t.is_active);
   }
 
-  addTarget(name: string, url: string, interval_seconds: number, timeout_seconds: number): MemoryTarget {
+  addTarget(
+    name: string,
+    url: string,
+    interval_seconds: number,
+    timeout_seconds: number,
+    fail_threshold = 2
+  ): MemoryTarget {
     const newTarget: MemoryTarget = {
       id: this.nextTargetId++,
       name,
       url,
       interval_seconds: interval_seconds || 60,
       timeout_seconds: timeout_seconds || 5,
+      fail_threshold: Math.min(5, Math.max(1, fail_threshold || 2)),
+      consecutive_failures: 0,
+      is_down_alerted: false,
       is_active: true,
       created_at: new Date(),
     };
@@ -178,7 +219,8 @@ class MemoryStore {
     name: string,
     url: string,
     interval_seconds: number,
-    timeout_seconds: number
+    timeout_seconds: number,
+    fail_threshold?: number
   ): boolean {
     const target = this.targets.find((t) => t.id === id && t.is_active);
     if (!target) return false;
@@ -186,6 +228,9 @@ class MemoryStore {
     target.url = url;
     target.interval_seconds = interval_seconds;
     target.timeout_seconds = timeout_seconds;
+    if (fail_threshold !== undefined) {
+      target.fail_threshold = Math.min(5, Math.max(1, fail_threshold));
+    }
     return true;
   }
 
@@ -222,6 +267,8 @@ class MemoryStore {
         name: target.name,
         url: isAdmin ? target.url : 'Hidden (Admin Only)',
         interval_seconds: target.interval_seconds,
+        timeout_seconds: target.timeout_seconds,
+        fail_threshold: target.fail_threshold,
         status,
         last_check: latestLog ? latestLog.timestamp.toISOString() : null,
         last_latency_ms: latestLog ? latestLog.latency_ms : 0,
@@ -265,7 +312,12 @@ export async function queryDB<T>(text: string, params: any[] = []): Promise<T[]>
         for (const col of res.columns) {
           let val = (row as any)[col];
           // Convert SQLite integer boolean representation to JS boolean for consistency
-          if (col === 'is_active' || col === 'is_success') {
+          if (
+            col === 'is_active' ||
+            col === 'is_success' ||
+            col === 'is_down_alerted' ||
+            col === 'is_verified'
+          ) {
             val = val === 1 || val === true;
           }
           obj[col] = val;

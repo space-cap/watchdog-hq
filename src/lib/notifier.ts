@@ -6,10 +6,27 @@ const SOLAPI_API_SECRET = process.env.SOLAPI_API_SECRET || '';
 const SOLAPI_SENDER_PHONE = process.env.SOLAPI_SENDER_PHONE || '';
 const SOLAPI_ALIMTALK_PFID = process.env.SOLAPI_ALIMTALK_PFID || '';
 
-/**
- * Send Slack Incoming Webhook Notification
- */
-export async function sendSlackNotification(
+interface SendResult {
+  ok: boolean;
+  errorMessage: string;
+}
+
+export interface AlertLogEntry {
+  id: number;
+  target_id: number;
+  target_name?: string;
+  user_id?: string | null;
+  channel_type: string;
+  destination: string;
+  event_type: 'DOWN' | 'RECOVERED' | string;
+  is_success: boolean;
+  error_message: string;
+  sent_at: string;
+}
+
+export const memoryStoreAlertLogs: AlertLogEntry[] = [];
+
+async function sendSlackWithResult(
   webhookUrl: string,
   targetName: string,
   targetUrl: string,
@@ -17,7 +34,7 @@ export async function sendSlackNotification(
   statusCode: number,
   latencyMs: number,
   errorMsg?: string
-): Promise<boolean> {
+): Promise<SendResult> {
   try {
     const title = isOnline
       ? `✅ [watchdog] 서비스 정상 복구: ${targetName}`
@@ -50,17 +67,21 @@ export async function sendSlackNotification(
       body: JSON.stringify(payload),
     });
 
-    return res.ok;
+    if (!res.ok) {
+      const bodyText = await res.text().catch(() => '');
+      return { ok: false, errorMessage: `HTTP ${res.status}${bodyText ? `: ${bodyText.slice(0, 120)}` : ''}` };
+    }
+    return { ok: true, errorMessage: '' };
   } catch (err) {
     console.error('Slack webhook dispatch failed:', err);
-    return false;
+    return { ok: false, errorMessage: (err as Error).message || 'Slack webhook error' };
   }
 }
 
 /**
- * Send Discord Incoming Webhook Notification
+ * Send Slack Incoming Webhook Notification
  */
-export async function sendDiscordNotification(
+export async function sendSlackNotification(
   webhookUrl: string,
   targetName: string,
   targetUrl: string,
@@ -69,6 +90,27 @@ export async function sendDiscordNotification(
   latencyMs: number,
   errorMsg?: string
 ): Promise<boolean> {
+  const result = await sendSlackWithResult(
+    webhookUrl,
+    targetName,
+    targetUrl,
+    isOnline,
+    statusCode,
+    latencyMs,
+    errorMsg
+  );
+  return result.ok;
+}
+
+async function sendDiscordWithResult(
+  webhookUrl: string,
+  targetName: string,
+  targetUrl: string,
+  isOnline: boolean,
+  statusCode: number,
+  latencyMs: number,
+  errorMsg?: string
+): Promise<SendResult> {
   try {
     const color = isOnline ? 0x10b981 : 0xff2e93;
     const title = isOnline
@@ -98,11 +140,39 @@ export async function sendDiscordNotification(
       body: JSON.stringify(payload),
     });
 
-    return res.ok;
+    if (!res.ok) {
+      const bodyText = await res.text().catch(() => '');
+      return { ok: false, errorMessage: `HTTP ${res.status}${bodyText ? `: ${bodyText.slice(0, 120)}` : ''}` };
+    }
+    return { ok: true, errorMessage: '' };
   } catch (err) {
     console.error('Discord webhook dispatch failed:', err);
-    return false;
+    return { ok: false, errorMessage: (err as Error).message || 'Discord webhook error' };
   }
+}
+
+/**
+ * Send Discord Incoming Webhook Notification
+ */
+export async function sendDiscordNotification(
+  webhookUrl: string,
+  targetName: string,
+  targetUrl: string,
+  isOnline: boolean,
+  statusCode: number,
+  latencyMs: number,
+  errorMsg?: string
+): Promise<boolean> {
+  const result = await sendDiscordWithResult(
+    webhookUrl,
+    targetName,
+    targetUrl,
+    isOnline,
+    statusCode,
+    latencyMs,
+    errorMsg
+  );
+  return result.ok;
 }
 
 /**
@@ -121,20 +191,17 @@ function getSolapiAuthHeader(): string | null {
   return `HMAC-SHA256 apiKey=${SOLAPI_API_KEY}, date=${date}, salt=${salt}, signature=${signature}`;
 }
 
-/**
- * Send Kakao Alimtalk & SMS via Solapi API
- */
-export async function sendSolapiNotification(
+async function sendSolapiWithResult(
   toPhone: string,
   targetName: string,
   isOnline: boolean,
   statusCode: number,
   errorMsg?: string
-): Promise<boolean> {
+): Promise<SendResult> {
   const authHeader = getSolapiAuthHeader();
   if (!authHeader || !SOLAPI_SENDER_PHONE) {
     console.log(`[Notifier] Solapi API credentials not configured. Skipping SMS/Kakao to ${toPhone}`);
-    return false;
+    return { ok: false, errorMessage: 'Solapi API credentials not configured' };
   }
 
   const cleanPhone = toPhone.replace(/[^0-9]/g, '');
@@ -166,11 +233,78 @@ export async function sendSolapiNotification(
       body: JSON.stringify(payload),
     });
 
-    const data = await res.json();
-    return res.ok;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        errorMessage: data?.errorMessage || data?.message || `HTTP ${res.status}`,
+      };
+    }
+    return { ok: true, errorMessage: '' };
   } catch (err) {
     console.error('Solapi notification failed:', err);
-    return false;
+    return { ok: false, errorMessage: (err as Error).message || 'Solapi request error' };
+  }
+}
+
+/**
+ * Send Kakao Alimtalk & SMS via Solapi API
+ */
+export async function sendSolapiNotification(
+  toPhone: string,
+  targetName: string,
+  isOnline: boolean,
+  statusCode: number,
+  errorMsg?: string
+): Promise<boolean> {
+  const result = await sendSolapiWithResult(toPhone, targetName, isOnline, statusCode, errorMsg);
+  return result.ok;
+}
+
+async function recordAlertLog(entry: {
+  targetId: number;
+  targetName: string;
+  userId?: string;
+  channelType: string;
+  destination: string;
+  eventType: 'DOWN' | 'RECOVERED';
+  isSuccess: boolean;
+  errorMessage: string;
+}): Promise<void> {
+  const sentAt = new Date().toISOString();
+  memoryStoreAlertLogs.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    target_id: entry.targetId,
+    target_name: entry.targetName,
+    user_id: entry.userId || null,
+    channel_type: entry.channelType,
+    destination: entry.destination,
+    event_type: entry.eventType,
+    is_success: entry.isSuccess,
+    error_message: entry.errorMessage,
+    sent_at: sentAt,
+  });
+  if (memoryStoreAlertLogs.length > 100) {
+    memoryStoreAlertLogs.length = 100;
+  }
+
+  try {
+    await queryDB(
+      `INSERT INTO alert_logs (target_id, user_id, channel_type, destination, event_type, is_success, error_message, sent_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        entry.targetId,
+        entry.userId || null,
+        entry.channelType,
+        entry.destination,
+        entry.eventType,
+        entry.isSuccess,
+        entry.errorMessage || '',
+        new Date(sentAt),
+      ]
+    );
+  } catch (err) {
+    console.error('Failed to record alert log:', err);
   }
 }
 
@@ -219,40 +353,57 @@ export async function dispatchAlerts(
   }
 
   const tasks: Promise<unknown>[] = [];
+  const eventType: 'DOWN' | 'RECOVERED' = isOnline ? 'RECOVERED' : 'DOWN';
 
   for (const ch of channels) {
     const { channel_type, destination } = ch;
     if (!destination) continue;
 
-    if (channel_type === 'slack') {
-      tasks.push(
-        sendSlackNotification(
-          destination,
+    tasks.push(
+      (async () => {
+        let result: SendResult = { ok: false, errorMessage: `Unsupported channel: ${channel_type}` };
+        if (channel_type === 'slack') {
+          result = await sendSlackWithResult(
+            destination,
+            targetName,
+            targetUrl,
+            isOnline,
+            statusCode,
+            latencyMs,
+            errorMsg
+          );
+        } else if (channel_type === 'discord') {
+          result = await sendDiscordWithResult(
+            destination,
+            targetName,
+            targetUrl,
+            isOnline,
+            statusCode,
+            latencyMs,
+            errorMsg
+          );
+        } else if (channel_type === 'kakao' || channel_type === 'sms') {
+          result = await sendSolapiWithResult(
+            destination,
+            targetName,
+            isOnline,
+            statusCode,
+            errorMsg
+          );
+        }
+
+        await recordAlertLog({
+          targetId,
           targetName,
-          targetUrl,
-          isOnline,
-          statusCode,
-          latencyMs,
-          errorMsg
-        )
-      );
-    } else if (channel_type === 'discord') {
-      tasks.push(
-        sendDiscordNotification(
+          userId,
+          channelType: channel_type,
           destination,
-          targetName,
-          targetUrl,
-          isOnline,
-          statusCode,
-          latencyMs,
-          errorMsg
-        )
-      );
-    } else if (channel_type === 'kakao' || channel_type === 'sms') {
-      tasks.push(
-        sendSolapiNotification(destination, targetName, isOnline, statusCode, errorMsg)
-      );
-    }
+          eventType,
+          isSuccess: result.ok,
+          errorMessage: result.ok ? '' : result.errorMessage || errorMsg || '',
+        });
+      })()
+    );
   }
 
   if (tasks.length > 0) {

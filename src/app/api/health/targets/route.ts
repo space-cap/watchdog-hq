@@ -65,6 +65,10 @@ export async function POST(request: NextRequest) {
     const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
     const interval = parseInt(body.interval_seconds) || policy.defaultIntervalSeconds;
     const timeout = Math.min(30, Math.max(1, parseInt(body.timeout_seconds) || 2));
+    const parsedThreshold = parseInt(body.fail_threshold);
+    const failThreshold = Number.isFinite(parsedThreshold)
+      ? Math.min(5, Math.max(1, parsedThreshold))
+      : 2;
 
     if (interval < policy.minIntervalSeconds) {
       return NextResponse.json(
@@ -97,20 +101,20 @@ export async function POST(request: NextRequest) {
 
     try {
       const rows = await queryDB<any>(
-        `INSERT INTO health_targets (user_id, name, url, interval_seconds, timeout_seconds, is_active)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO health_targets (user_id, name, url, interval_seconds, timeout_seconds, fail_threshold, is_active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING id`,
-        [auth.userId, name, url, interval, timeout, true]
+        [auth.userId, name, url, interval, timeout, failThreshold, true]
       );
       if (rows && rows[0]) {
-        memoryStore.addTarget(name, url, interval, timeout);
+        memoryStore.addTarget(name, url, interval, timeout, failThreshold);
         return NextResponse.json({ status: 'created', id: rows[0].id }, { status: 201 });
       }
     } catch {
       // Memory Store Fallback
     }
 
-    const created = memoryStore.addTarget(name, url, interval, timeout);
+    const created = memoryStore.addTarget(name, url, interval, timeout, failThreshold);
     return NextResponse.json({ status: 'created', id: created.id }, { status: 201 });
   } catch (error) {
     return NextResponse.json(
@@ -146,6 +150,10 @@ export async function PATCH(request: NextRequest) {
     const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
     const interval = parseInt(body.interval_seconds) || policy.defaultIntervalSeconds;
     const timeout = Math.min(30, Math.max(1, parseInt(body.timeout_seconds) || 2));
+    const parsedThreshold = parseInt(body.fail_threshold);
+    const failThreshold = Number.isFinite(parsedThreshold)
+      ? Math.min(5, Math.max(1, parsedThreshold))
+      : undefined;
 
     if (DB_TYPE === 'postgres') {
       const existingRes =
@@ -180,11 +188,15 @@ export async function PATCH(request: NextRequest) {
 
       await pool.query(
         `UPDATE health_targets
-         SET name = $1, url = $2, interval_seconds = $3, timeout_seconds = $4
-         WHERE id = $5`,
-        [name, url, interval, timeout, targetId]
+         SET name = $1,
+             url = $2,
+             interval_seconds = $3,
+             timeout_seconds = $4,
+             fail_threshold = COALESCE($5, fail_threshold)
+         WHERE id = $6`,
+        [name, url, interval, timeout, failThreshold ?? null, targetId]
       );
-      memoryStore.updateTarget(targetId, name, url, interval, timeout);
+      memoryStore.updateTarget(targetId, name, url, interval, timeout, failThreshold);
       return NextResponse.json({ status: 'updated', id: targetId });
     }
 
@@ -218,10 +230,16 @@ export async function PATCH(request: NextRequest) {
     }
 
     await queryDB(
-      'UPDATE health_targets SET name = $1, url = $2, interval_seconds = $3, timeout_seconds = $4 WHERE id = $5',
-      [name, url, interval, timeout, targetId]
+      `UPDATE health_targets
+       SET name = $1,
+           url = $2,
+           interval_seconds = $3,
+           timeout_seconds = $4,
+           fail_threshold = COALESCE($5, fail_threshold)
+       WHERE id = $6`,
+      [name, url, interval, timeout, failThreshold ?? null, targetId]
     );
-    memoryStore.updateTarget(targetId, name, url, interval, timeout);
+    memoryStore.updateTarget(targetId, name, url, interval, timeout, failThreshold);
     return NextResponse.json({ status: 'updated', id: targetId });
   } catch (error) {
     return NextResponse.json(

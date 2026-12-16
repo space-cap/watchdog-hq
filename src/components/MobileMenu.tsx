@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Radio, Monitor, Bell, Plus } from 'lucide-react';
+import { X, Radio, Monitor, Bell, Plus, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 
@@ -136,14 +136,25 @@ export function MobileMenu({
         )}
 
         {/* Footer Auth */}
-        <div className="mt-auto px-4 py-4">
+        <div className="mt-auto px-4 py-4 space-y-2">
           {session?.user ? (
-            <button
-              onClick={() => signOut({ callbackUrl: '/' })}
-              className="w-full py-2.5 px-4 rounded-lg text-sm font-bold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
-            >
-              로그아웃
-            </button>
+            <>
+              <Link
+                href="/settings"
+                onClick={onClose}
+                className="w-full py-2.5 px-4 rounded-lg text-sm font-bold flex items-center justify-center gap-2 border transition-colors hover:bg-slate-100 dark:hover:bg-white/5"
+                style={{ color: 'var(--text-main)', borderColor: 'var(--card-border)' }}
+              >
+                <Settings size={15} />
+                마이페이지 · 설정
+              </Link>
+              <button
+                onClick={() => signOut({ callbackUrl: '/' })}
+                className="w-full py-2.5 px-4 rounded-lg text-sm font-bold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
+              >
+                로그아웃
+              </button>
+            </>
           ) : (
             <div className="flex flex-col gap-2">
               <Link

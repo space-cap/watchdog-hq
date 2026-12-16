@@ -35,6 +35,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   const [url, setUrl] = useState('');
   const [interval, setInterval] = useState(policy.defaultIntervalSeconds);
   const [timeout, setTimeout] = useState(2);
+  const [failThreshold, setFailThreshold] = useState(2);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,11 +47,13 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
       setUrl(editingTarget.url);
       setInterval(editingTarget.interval_seconds);
       setTimeout(editingTarget.timeout_seconds ?? 2);
+      setFailThreshold(editingTarget.fail_threshold ?? 2);
     } else {
       setName('');
       setUrl('');
       setInterval(policy.defaultIntervalSeconds);
       setTimeout(2);
+      setFailThreshold(2);
     }
   }, [isOpen, editingTarget, policy.defaultIntervalSeconds]);
 
@@ -73,6 +76,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
           url,
           interval_seconds: interval,
           timeout_seconds: timeout,
+          fail_threshold: failThreshold,
         }),
       });
 
@@ -194,6 +198,26 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 <option value={10}>10초</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              장애 알림 발송 임계치 (연속 실패 허용 횟수) *
+            </label>
+            <select
+              value={failThreshold}
+              onChange={(e) => setFailThreshold(Number(e.target.value))}
+              className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 transition-colors"
+            >
+              <option value={1}>1회 실패 시 즉시 알림</option>
+              <option value={2}>2회 연속 실패 시 알림 (권장 · 오탐 방지)</option>
+              <option value={3}>3회 연속 실패 시 알림</option>
+              <option value={4}>4회 연속 실패 시 알림</option>
+              <option value={5}>5회 연속 실패 시 알림</option>
+            </select>
+            <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+              일시적인 네트워크 지연을 걸러내고, 지정한 횟수만큼 연속 실패할 때만 알림을 발송합니다.
+            </p>
           </div>
 
           {/* Modal Footer Buttons */}

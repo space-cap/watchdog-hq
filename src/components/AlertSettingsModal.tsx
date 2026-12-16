@@ -10,19 +10,36 @@ export interface AlertChannel {
   created_at?: string;
 }
 
+export interface AlertLogItem {
+  id: number;
+  target_id: number;
+  target_name: string;
+  channel_type: string;
+  destination: string;
+  event_type: 'DOWN' | 'RECOVERED' | string;
+  is_success: boolean;
+  error_message: string;
+  sent_at: string;
+}
+
 interface AlertSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: 'channels' | 'logs';
 }
 
 export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
   isOpen,
   onClose,
+  initialTab = 'channels',
 }) => {
+  const [modalTab, setModalTab] = useState<'channels' | 'logs'>(initialTab);
   const [channels, setChannels] = useState<AlertChannel[]>([]);
+  const [alertLogs, setAlertLogs] = useState<AlertLogItem[]>([]);
   const [channelType, setChannelType] = useState<'slack' | 'discord' | 'kakao'>('slack');
   const [destination, setDestination] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isLogsLoading, setIsLogsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<number | null>(null);
@@ -68,11 +85,28 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
     }
   }, []);
 
+  const fetchAlertLogs = useCallback(async () => {
+    setIsLogsLoading(true);
+    try {
+      const res = await fetch('/api/alerts/logs?limit=50');
+      if (res.ok) {
+        const data = await res.json();
+        setAlertLogs(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch alert logs:', err);
+    } finally {
+      setIsLogsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
+      setModalTab(initialTab);
       fetchChannels();
+      fetchAlertLogs();
     }
-  }, [isOpen, fetchChannels]);
+  }, [isOpen, initialTab, fetchChannels, fetchAlertLogs]);
 
   if (!isOpen) return null;
 
@@ -130,11 +164,11 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-opacity">
       <div className="premium-glass-card w-full max-w-lg p-6 relative border border-cyan-500/30 shadow-2xl bg-white dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 max-h-[90vh] flex flex-col">
         {/* Modal Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-xl">🔔</span>
             <h3 className="font-heading text-lg font-semibold text-slate-900 dark:text-slate-100">
-              실시간 장애 알림 채널 설정
+              실시간 장애 알림 센터
             </h3>
           </div>
           <button
@@ -145,7 +179,37 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
           </button>
         </div>
 
+        {/* Tab Bar */}
+        <div className="flex items-center gap-2 pt-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setModalTab('channels')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              modalTab === 'channels'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5'
+            }`}
+          >
+            수신 채널 ({channels.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setModalTab('logs');
+              fetchAlertLogs();
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              modalTab === 'logs'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5'
+            }`}
+          >
+            알림 발송 이력 ({alertLogs.length})
+          </button>
+        </div>
+
         {/* Modal Scrollable Body */}
+        {modalTab === 'channels' ? (
         <div className="overflow-y-auto py-4 space-y-6 flex-1">
           {/* Add Channel Form */}
           <form onSubmit={handleAddChannel} className="space-y-4 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-white/5">
@@ -292,6 +356,89 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
             )}
           </div>
         </div>
+        ) : (
+        <div className="overflow-y-auto py-4 space-y-3 flex-1">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              최근 알림 발송 기록 (최대 50건)
+            </h4>
+            <button
+              type="button"
+              onClick={fetchAlertLogs}
+              disabled={isLogsLoading}
+              className="text-[11px] font-medium text-cyan-600 dark:text-cyan-400 hover:underline disabled:opacity-50"
+            >
+              {isLogsLoading ? '조회 중...' : '새로고침'}
+            </button>
+          </div>
+
+          {isLogsLoading && alertLogs.length === 0 ? (
+            <div className="text-xs text-slate-400 py-8 text-center animate-pulse">
+              알림 발송 이력을 불러오는 중...
+            </div>
+          ) : alertLogs.length === 0 ? (
+            <div className="text-xs text-slate-400 py-8 text-center border border-dashed border-slate-300 dark:border-white/10 rounded-xl">
+              아직 발송된 장애·복구 알림 이력이 없습니다.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {alertLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-white/5 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          log.event_type === 'RECOVERED'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        {log.event_type === 'RECOVERED' ? '복구' : '장애'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        {log.channel_type}
+                      </span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        {log.target_name}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold shrink-0 ${
+                        log.is_success
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {log.is_success ? '성공' : '실패'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="truncate">{log.destination}</span>
+                    <span className="shrink-0">
+                      {new Date(log.sent_at).toLocaleString('ko-KR', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false,
+                      })}
+                    </span>
+                  </div>
+                  {!log.is_success && log.error_message && (
+                    <div className="text-[11px] text-rose-600 dark:text-rose-400 font-mono break-all">
+                      원인: {log.error_message}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        )}
 
         {/* Modal Footer */}
         <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex justify-end shrink-0">

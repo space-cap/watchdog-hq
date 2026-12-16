@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { Radio, Monitor, Bell, Plus, LogOut } from 'lucide-react';
+import { Radio, Monitor, Bell, Plus, LogOut, Settings, History } from 'lucide-react';
 import { APICard, HealthStatusTarget } from '@/components/APICard';
 import { RegisterModal } from '@/components/RegisterModal';
 import { AlertSettingsModal } from '@/components/AlertSettingsModal';
+import { TargetStatsModal } from '@/components/TargetStatsModal';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AgentMonitorTab } from '@/components/AgentMonitorTab';
 import { MobileMenu } from '@/components/MobileMenu';
@@ -34,7 +35,9 @@ export function DashboardClient({
   const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTarget, setEditingTarget] = useState<HealthStatusTarget | null>(null);
+  const [statsTarget, setStatsTarget] = useState<HealthStatusTarget | null>(null);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
+  const [alertModalTab, setAlertModalTab] = useState<'channels' | 'logs'>('channels');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const hasSessionUser = authStatus === 'loading' ? initialHasSession : !!session?.user;
@@ -136,8 +139,10 @@ export function DashboardClient({
               {hasSessionUser ? (
                 /* Authenticated User Status */
                 <div className="hidden md:flex items-center gap-2 pl-2">
-                  <div
-                    className="flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-mono"
+                  <Link
+                    href="/settings"
+                    title="마이페이지 · 설정"
+                    className="flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-mono hover:border-zinc-400 dark:hover:border-zinc-500 transition-colors"
                     style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -147,7 +152,8 @@ export function DashboardClient({
                     <span className="text-[10px] px-1 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold">
                       {planTier}
                     </span>
-                  </div>
+                    <Settings size={12} className="text-zinc-500" />
+                  </Link>
                   <button
                     onClick={() => signOut({ callbackUrl: '/' })}
                     className="p-1.5 rounded text-zinc-500 hover:text-rose-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
@@ -252,7 +258,21 @@ export function DashboardClient({
                   {/* Actions */}
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => setIsAlertModalOpen(true)}
+                      onClick={() => {
+                        setAlertModalTab('logs');
+                        setIsAlertModalOpen(true);
+                      }}
+                      className="btn-secondary py-1.5 px-2.5 text-xs"
+                      title="알림 발송 이력"
+                    >
+                      <History size={13} />
+                      <span className="hidden md:inline">알림 이력</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAlertModalTab('channels');
+                        setIsAlertModalOpen(true);
+                      }}
                       className="btn-secondary py-1.5 px-3 text-xs"
                     >
                       <Bell size={13} />
@@ -312,6 +332,7 @@ export function DashboardClient({
                         key={target.id}
                         target={target}
                         isAdmin={isAdmin || !!session?.user}
+                        onViewStats={(t) => setStatsTarget(t)}
                         onEdit={(t) => {
                           setEditingTarget(t);
                           setIsModalOpen(true);
@@ -379,7 +400,10 @@ export function DashboardClient({
           setEditingTarget(null);
           setIsModalOpen(true);
         }}
-        onOpenAlert={() => setIsAlertModalOpen(true)}
+        onOpenAlert={() => {
+          setAlertModalTab('channels');
+          setIsAlertModalOpen(true);
+        }}
       />
 
       {/* Modals */}
@@ -397,6 +421,11 @@ export function DashboardClient({
       <AlertSettingsModal
         isOpen={isAlertModalOpen}
         onClose={() => setIsAlertModalOpen(false)}
+        initialTab={alertModalTab}
+      />
+      <TargetStatsModal
+        target={statsTarget}
+        onClose={() => setStatsTarget(null)}
       />
     </div>
   );

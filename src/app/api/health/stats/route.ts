@@ -49,11 +49,14 @@ export async function GET(request: NextRequest) {
 
   // Ownership check for non-admin users
   const ownerCheck = auth.isAdmin
-    ? await queryDB<{ id: any }>('SELECT id FROM health_targets WHERE id = $1', [targetId])
-    : await queryDB<{ id: any }>('SELECT id FROM health_targets WHERE id = $1 AND user_id = $2', [
-        targetId,
-        auth.userId,
-      ]);
+    ? await queryDB<any>(
+        'SELECT id, name, url, interval_seconds, COALESCE(fail_threshold, 2) AS fail_threshold FROM health_targets WHERE id = $1',
+        [targetId]
+      )
+    : await queryDB<any>(
+        'SELECT id, name, url, interval_seconds, COALESCE(fail_threshold, 2) AS fail_threshold FROM health_targets WHERE id = $1 AND user_id = $2',
+        [targetId, auth.userId]
+      );
 
   if (!ownerCheck || ownerCheck.length === 0) {
     return NextResponse.json({ error: 'Not Found' }, { status: 404 });
@@ -61,7 +64,7 @@ export async function GET(request: NextRequest) {
 
   const since = new Date(Date.now() - hours * 3600 * 1000);
 
-  const rows =
+  const [rows, recentLogs] = await Promise.all([
     DB_TYPE === 'postgres'
       ? (
           await pool.query<{
@@ -78,13 +81,28 @@ export async function GET(request: NextRequest) {
             [targetId, since]
           )
         ).rows
-      : await queryDB<any>(
+      : queryDB<any>(
           `SELECT bucket_hour, total_checks, success_checks, sum_latency_ms, max_latency_ms
            FROM health_hourly_stats
            WHERE target_id = $1 AND bucket_hour >= $2
            ORDER BY bucket_hour ASC`,
           [targetId, since.toISOString()]
-        );
+        ),
+    queryDB<{
+      status_code: number | null;
+      latency_ms: number;
+      is_success: boolean;
+      error_message: string | null;
+      timestamp: string;
+    }>(
+      `SELECT status_code, latency_ms, is_success, error_message, timestamp
+       FROM health_logs
+       WHERE target_id = $1
+       ORDER BY timestamp DESC
+       LIMIT 10`,
+      [targetId]
+    ),
+  ]);
 
   let totalChecks = 0;
   let successChecks = 0;
@@ -115,6 +133,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     target_id: targetId,
     hours,
+    target: ownerCheck[0],
     summary: {
       total_checks: totalChecks,
       success_checks: successChecks,
@@ -124,5 +143,6 @@ export async function GET(request: NextRequest) {
       max_latency_ms: maxLatencyMs,
     },
     buckets,
+    recent_logs: recentLogs || [],
   });
 }

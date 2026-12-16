@@ -11,7 +11,7 @@
 | 우선순위 | 단계 | 핵심 목표 | 주요 대상 |
 | :---: | :--- | :--- | :--- |
 | **P0 (즉시)** | **Phase 1: 안정화 & 환경 정렬** *(완료)* | 알림 유실 방지, OAuth 에러 차단, 배포·환경변수 동기화 | `report/route.ts`, `notifier.ts`, `login`, Vercel, Checker |
-| **P1 (핵심)** | **Phase 2: 제품 완성도 강화** | 상세 통계 모달, 연속 실패 임계치·알림 이력, 마이페이지 | `TargetStatsModal`, `alert_logs`, `/settings` |
+| **P1 (핵심)** | **Phase 2: 제품 완성도 강화** *(완료)* | 상세 통계 모달, 연속 실패 임계치·알림 이력, 마이페이지 | `TargetStatsModal`, `alert_logs`, `/settings` |
 | **P1 (운영)** | **Phase 3: 인프라 · 보안 · 백업** | DB 일일 백업, 파티션 크론 무인화, 운영 시크릿 교체 | OCI VM cron, `pg_dump`, 환경변수 |
 | **P2 (확장)** | **Phase 4: SaaS 수익화 & 바이럴** | 공개 상태 페이지, 토스페이먼츠 결제, 에이전트 멀티테넌트 | `/status/[slug]`, 결제 웹훅, `AgentMonitorTab` |
 
@@ -42,9 +42,9 @@
 
 ---
 
-## 3. Phase 2 — 핵심 제품 기능 고도화 (P1)
+## 3. Phase 2 — 핵심 제품 기능 고도화 (P1) *(완료)*
 
-### 3.1 타겟 상세 통계 모달 (`GET /api/health/stats` 시각화)
+### 3.1 타겟 상세 통계 모달 (`GET /api/health/stats` 시각화) *(완료)*
 * **배경:** Phase 4에서 `health_hourly_stats` 테이블과 `/api/health/stats` API는 이미 구현 완료되었으나, 프론트엔드 UI 연결이 아직 없습니다.
 * **구현:**
   * `APICard` 클릭(또는 `통계 보기` 버튼) 시 `TargetStatsModal` 열기
@@ -52,7 +52,7 @@
   * 상단 KPI: 전체 가동률(`99.98%`), 총 점검 횟수, 평균/최대 응답속도(`ms`)
   * 시간별 가동률/지연시간 바 차트 렌더링
 
-### 3.2 연속 실패 임계치(Retries) & 알림 발송 이력 (`alert_logs`)
+### 3.2 연속 실패 임계치(Retries) & 알림 발송 이력 (`alert_logs`) *(완료)*
 * **오탐 방지 (`fail_threshold`):**
   * `health_targets`에 `fail_threshold INTEGER DEFAULT 2` 컬럼 추가 (1~5회 선택 가능).
   * 순간적인 네트워크 지연으로 1회 실패 시 바로 알리지 않고, N회 연속 실패 확정 시에만 `OFFLINE` 경보를 발송합니다.
@@ -60,7 +60,7 @@
   * 컬럼: `id`, `target_id`, `user_id`, `channel_type`, `destination`, `event_type` (`DOWN` / `RECOVERED`), `is_success`, `error_message`, `sent_at`
   * `notifier.ts`에서 실제 발송 결과를 기록하고, 콘솔 내 `알림 이력` 모달/탭에서 발송 성공·실패 내역 조회 제공.
 
-### 3.3 사용자 마이페이지 (`/settings`)
+### 3.3 사용자 마이페이지 (`/settings`) *(완료)*
 * **기능:**
   * 닉네임 수정 및 비밀번호 변경 (`Credentials` 가입 사용자)
   * 현재 요금제(`Free` / `Starter` / `Business`), 등록 타겟 사용량(`현재/최대`), 최소 점검 주기 확인
@@ -105,6 +105,6 @@
 ## 6. 최종 런칭 체크리스트
 
 - [x] **Phase 1 완료:** 알림 `await` 적용, OAuth 미설정 방어, Checker 배치 버전 배포, Vercel 환경변수(`ADMIN_*`, `NEXT_PUBLIC_SITE_URL`) 적용 *(2026-12-16 완료)*
-- [ ] **Phase 2 완료:** `TargetStatsModal` 그래프, `alert_logs` 이력, `fail_threshold`, `/settings` 마이페이지 구현
+- [x] **Phase 2 완료:** `TargetStatsModal` 그래프, `alert_logs` 이력, `fail_threshold`, `/settings` 마이페이지 구현 *(2026-12-16 완료)*
 - [ ] **Phase 3 완료:** 오라클 DB 일일 `pg_dump` 백업, 월별 파티션 크론 등록, 운영 시크릿 로테이션 완료
 - [ ] **실전 장애 모의 테스트:** 테스트 API 중단 시 3초~10초 내 대시보드 `OFFLINE` 전환 + Slack/카카오 알림톡 실제 수신 + 복구 알림까지 End-to-End 1회 검증

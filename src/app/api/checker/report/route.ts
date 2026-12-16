@@ -14,41 +14,152 @@ interface ReportItem {
   timestamp?: string;
 }
 
-// In-memory cache for target status transition detection (targetId -> isSuccess)
-const targetStatusCache = new Map<number, boolean>();
+interface TargetAlertState {
+  targetId: number;
+  name: string;
+  url: string;
+  userId?: string;
+  failThreshold: number;
+  consecutiveFailures: number;
+  isDownAlerted: boolean;
+  dirty?: boolean;
+}
 
-async function hydrateMissingStatusCache(targetIds: number[]): Promise<void> {
-  const missingIds = targetIds.filter((id) => !targetStatusCache.has(id));
-  if (missingIds.length === 0) return;
+// Fallback in-memory alert state cache (used when DB fallback fails)
+const fallbackAlertStateCache = new Map<number, TargetAlertState>();
 
-  if (DB_TYPE === 'postgres') {
-    const res = await pool.query<{ target_id: string | number; is_success: boolean }>(
-      `SELECT DISTINCT ON (target_id) target_id, is_success
-       FROM health_logs
-       WHERE target_id = ANY($1::bigint[])
-       ORDER BY target_id, timestamp DESC`,
-      [missingIds]
-    );
-    for (const row of res.rows) {
-      targetStatusCache.set(Number(row.target_id), Boolean(row.is_success));
-    }
-  } else {
-    for (const id of missingIds) {
-      const rows = await queryDB<{ is_success: boolean }>(
-        'SELECT is_success FROM health_logs WHERE target_id = $1 ORDER BY timestamp DESC LIMIT 1',
-        [id]
+async function loadTargetAlertStates(targetIds: number[]): Promise<Map<number, TargetAlertState>> {
+  const states = new Map<number, TargetAlertState>();
+  if (targetIds.length === 0) return states;
+
+  try {
+    if (DB_TYPE === 'postgres') {
+      const res = await pool.query<{
+        id: string | number;
+        name: string;
+        url: string;
+        user_id: string | null;
+        fail_threshold: number | null;
+        consecutive_failures: number | null;
+        is_down_alerted: boolean | null;
+      }>(
+        `SELECT id, name, url, user_id,
+                COALESCE(fail_threshold, 2) AS fail_threshold,
+                COALESCE(consecutive_failures, 0) AS consecutive_failures,
+                COALESCE(is_down_alerted, false) AS is_down_alerted
+         FROM health_targets
+         WHERE id = ANY($1::bigint[])`,
+        [targetIds]
       );
-      if (rows && rows[0]) {
-        targetStatusCache.set(id, Boolean(rows[0].is_success));
+      for (const row of res.rows) {
+        const id = Number(row.id);
+        const state: TargetAlertState = {
+          targetId: id,
+          name: row.name,
+          url: row.url,
+          userId: row.user_id || undefined,
+          failThreshold: Math.min(5, Math.max(1, Number(row.fail_threshold) || 2)),
+          consecutiveFailures: Math.max(0, Number(row.consecutive_failures) || 0),
+          isDownAlerted: Boolean(row.is_down_alerted),
+        };
+        states.set(id, state);
+        fallbackAlertStateCache.set(id, { ...state });
       }
+    } else {
+      for (const id of targetIds) {
+        const rows = await queryDB<any>(
+          `SELECT id, name, url, user_id, fail_threshold, consecutive_failures, is_down_alerted
+           FROM health_targets
+           WHERE id = $1`,
+          [id]
+        );
+        if (rows && rows[0]) {
+          const row = rows[0];
+          const state: TargetAlertState = {
+            targetId: id,
+            name: row.name,
+            url: row.url,
+            userId: row.user_id ? String(row.user_id) : undefined,
+            failThreshold: Math.min(5, Math.max(1, Number(row.fail_threshold) || 2)),
+            consecutiveFailures: Math.max(0, Number(row.consecutive_failures) || 0),
+            isDownAlerted: Boolean(row.is_down_alerted),
+          };
+          states.set(id, state);
+          fallbackAlertStateCache.set(id, { ...state });
+        }
+      }
+    }
+  } catch {
+    // Fallback to memoryStore / cache below
+  }
+
+  for (const id of targetIds) {
+    if (states.has(id)) continue;
+    const cached = fallbackAlertStateCache.get(id);
+    if (cached) {
+      states.set(id, { ...cached });
+      continue;
+    }
+    const memTarget = memoryStore.targets.find((t) => t.id === id);
+    const state: TargetAlertState = {
+      targetId: id,
+      name: memTarget?.name || `Target #${id}`,
+      url: memTarget?.url || 'http://localhost',
+      failThreshold: memTarget?.fail_threshold ?? 2,
+      consecutiveFailures: memTarget?.consecutive_failures ?? 0,
+      isDownAlerted: memTarget?.is_down_alerted ?? false,
+    };
+    states.set(id, state);
+    fallbackAlertStateCache.set(id, { ...state });
+  }
+
+  return states;
+}
+
+async function persistTargetAlertStates(states: Map<number, TargetAlertState>): Promise<void> {
+  const dirtyStates = Array.from(states.values()).filter((s) => s.dirty);
+  if (dirtyStates.length === 0) return;
+
+  for (const s of dirtyStates) {
+    fallbackAlertStateCache.set(s.targetId, { ...s, dirty: false });
+    const memTarget = memoryStore.targets.find((t) => t.id === s.targetId);
+    if (memTarget) {
+      memTarget.consecutive_failures = s.consecutiveFailures;
+      memTarget.is_down_alerted = s.isDownAlerted;
     }
   }
 
-  // Targets with no historical logs default to true (ONLINE) baseline
-  for (const id of missingIds) {
-    if (!targetStatusCache.has(id)) {
-      targetStatusCache.set(id, true);
+  try {
+    if (DB_TYPE === 'postgres') {
+      await pool.query(
+        `UPDATE health_targets AS t
+         SET consecutive_failures = v.consecutive_failures,
+             is_down_alerted = v.is_down_alerted
+         FROM UNNEST(
+           $1::bigint[],
+           $2::int[],
+           $3::boolean[]
+         ) AS v(id, consecutive_failures, is_down_alerted)
+         WHERE t.id = v.id`,
+        [
+          dirtyStates.map((s) => s.targetId),
+          dirtyStates.map((s) => s.consecutiveFailures),
+          dirtyStates.map((s) => s.isDownAlerted),
+        ]
+      );
+      return;
     }
+
+    for (const s of dirtyStates) {
+      await queryDB(
+        `UPDATE health_targets
+         SET consecutive_failures = $1, is_down_alerted = $2
+         WHERE id = $3`,
+        [s.consecutiveFailures, s.isDownAlerted, s.targetId]
+      );
+    }
+  } catch (err) {
+    console.error('[Checker Report] Failed to persist target alert states:', err);
   }
 }
 
@@ -247,16 +358,8 @@ export async function POST(request: NextRequest) {
 
     const uniqueTargetIds = Array.from(new Set(reports.map((r) => Number(r.target_id))));
 
-    // Hydrate cache before inserting new rows so cold starts see prior state
-    try {
-      await hydrateMissingStatusCache(uniqueTargetIds);
-    } catch {
-      for (const id of uniqueTargetIds) {
-        if (!targetStatusCache.has(id)) {
-          targetStatusCache.set(id, true);
-        }
-      }
-    }
+    // Load threshold & current failure counters before processing transitions
+    const alertStates = await loadTargetAlertStates(uniqueTargetIds);
 
     let dbSuccess = false;
     try {
@@ -266,7 +369,7 @@ export async function POST(request: NextRequest) {
       dbSuccess = false;
     }
 
-    // Evaluate transitions in chronological order and await all alert dispatches
+    // Evaluate transitions in chronological order using fail_threshold and await all alert dispatches
     const orderedReports = [...reports].sort((a, b) => {
       const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
       const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
@@ -276,18 +379,30 @@ export async function POST(request: NextRequest) {
     const alertPromises: Promise<void>[] = [];
     for (const item of orderedReports) {
       const targetId = Number(item.target_id);
-      const prevSuccess = targetStatusCache.get(targetId);
+      const state = alertStates.get(targetId);
+      if (!state) continue;
 
-      if (prevSuccess === undefined) {
-        targetStatusCache.set(targetId, item.is_success);
-        if (!item.is_success) {
-          alertPromises.push(triggerTransitionAlert(item));
+      if (item.is_success) {
+        if (state.consecutiveFailures !== 0) {
+          state.consecutiveFailures = 0;
+          state.dirty = true;
         }
-      } else if (prevSuccess !== item.is_success) {
-        targetStatusCache.set(targetId, item.is_success);
-        alertPromises.push(triggerTransitionAlert(item));
+        if (state.isDownAlerted) {
+          state.isDownAlerted = false;
+          state.dirty = true;
+          alertPromises.push(triggerTransitionAlert(item, state));
+        }
+      } else {
+        state.consecutiveFailures += 1;
+        state.dirty = true;
+        if (!state.isDownAlerted && state.consecutiveFailures >= state.failThreshold) {
+          state.isDownAlerted = true;
+          alertPromises.push(triggerTransitionAlert(item, state));
+        }
       }
     }
+
+    await persistTargetAlertStates(alertStates);
 
     if (alertPromises.length > 0) {
       await Promise.allSettled(alertPromises);
@@ -315,43 +430,15 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function triggerTransitionAlert(item: ReportItem) {
-  let targetName = `Target #${item.target_id}`;
-  let targetUrl = 'http://localhost';
-  let userId: string | undefined = undefined;
-
-  try {
-    const targets = await queryDB<any>(
-      'SELECT name, url, user_id FROM health_targets WHERE id = $1',
-      [item.target_id]
-    );
-    if (targets && targets[0]) {
-      targetName = targets[0].name;
-      targetUrl = targets[0].url;
-      userId = targets[0].user_id;
-    } else {
-      const memTarget = memoryStore.targets.find((t) => t.id === item.target_id);
-      if (memTarget) {
-        targetName = memTarget.name;
-        targetUrl = memTarget.url;
-      }
-    }
-  } catch {
-    const memTarget = memoryStore.targets.find((t) => t.id === item.target_id);
-    if (memTarget) {
-      targetName = memTarget.name;
-      targetUrl = memTarget.url;
-    }
-  }
-
+async function triggerTransitionAlert(item: ReportItem, state: TargetAlertState) {
   await dispatchAlerts(
     item.target_id,
-    targetName,
-    targetUrl,
+    state.name,
+    state.url,
     item.is_success,
     item.status_code,
     item.latency_ms,
     item.error_message,
-    userId
+    state.userId
   );
 }

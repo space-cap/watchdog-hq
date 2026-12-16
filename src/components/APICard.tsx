@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Zap, Hash, Pencil, Trash2, ArrowUpRight, AlertTriangle, Clock } from 'lucide-react';
+import { Zap, Hash, Pencil, Trash2, ArrowUpRight, AlertTriangle, Clock, BarChart3 } from 'lucide-react';
 
 export interface HealthStatusTarget {
   id: number;
@@ -9,6 +9,8 @@ export interface HealthStatusTarget {
   url: string;
   interval_seconds: number;
   timeout_seconds?: number;
+  fail_threshold?: number;
+  consecutive_failures?: number;
   status: 'ONLINE' | 'OFFLINE' | 'PENDING' | string;
   last_check: string | null;
   last_latency_ms: number;
@@ -20,11 +22,18 @@ export interface HealthStatusTarget {
 interface APICardProps {
   target: HealthStatusTarget;
   isAdmin: boolean;
+  onViewStats?: (target: HealthStatusTarget) => void;
   onEdit?: (target: HealthStatusTarget) => void;
   onDelete?: (id: number, name: string) => void;
 }
 
-export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onEdit, onDelete }) => {
+export const APICard: React.FC<APICardProps> = ({
+  target,
+  isAdmin,
+  onViewStats,
+  onEdit,
+  onDelete,
+}) => {
   const isOnline = target.status === 'ONLINE';
   const isPending = target.status === 'PENDING';
 
@@ -100,7 +109,12 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onEdit, onDel
     : undefined;
 
   return (
-    <div className="instrument-card p-5 flex flex-col justify-between group">
+    <div
+      onClick={() => onViewStats?.(target)}
+      className={`instrument-card p-5 flex flex-col justify-between group ${
+        onViewStats ? 'cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors' : ''
+      }`}
+    >
       <div>
         {/* Card Header: Title, URL, Status Badge */}
         <div className="flex items-start justify-between gap-3 mb-4">
@@ -114,6 +128,7 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onEdit, onDel
                   href={target.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors"
                   title="새 창에서 열기"
                 >
@@ -149,10 +164,24 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onEdit, onDel
               <span>{target.status}</span>
             </div>
 
-            {/* Admin Edit & Delete Actions */}
-            {isAdmin && (onEdit || onDelete) && (
+            {/* Stats, Edit & Delete Actions */}
+            {(onViewStats || (isAdmin && (onEdit || onDelete))) && (
               <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                {onEdit && (
+                {onViewStats && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewStats(target);
+                    }}
+                    className="p-1 rounded text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
+                    title="통계 보기"
+                    aria-label="통계 보기"
+                  >
+                    <BarChart3 size={13} />
+                  </button>
+                )}
+                {isAdmin && onEdit && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -228,7 +257,7 @@ export const APICard: React.FC<APICardProps> = ({ target, isAdmin, onEdit, onDel
       <div className="pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
         <div>
           <div className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mb-1.5 font-semibold">
-            {target.interval_seconds}s 주기
+            {target.interval_seconds}s 주기 · 임계치 {target.fail_threshold ?? 2}회
           </div>
           {renderHistoryBars()}
         </div>
