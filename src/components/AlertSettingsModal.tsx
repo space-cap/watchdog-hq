@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { getPlanPolicy } from '@/lib/plan-policy';
 
 export interface AlertChannel {
   id: number;
@@ -26,13 +28,18 @@ interface AlertSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: 'channels' | 'logs';
+  planTier?: string;
+  isAdmin?: boolean;
 }
 
 export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
   isOpen,
   onClose,
   initialTab = 'channels',
+  planTier = 'Free',
+  isAdmin = false,
 }) => {
+  const policy = getPlanPolicy(planTier, isAdmin);
   const [modalTab, setModalTab] = useState<'channels' | 'logs'>(initialTab);
   const [channels, setChannels] = useState<AlertChannel[]>([]);
   const [alertLogs, setAlertLogs] = useState<AlertLogItem[]>([]);
@@ -109,6 +116,9 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
   }, [isOpen, initialTab, fetchChannels, fetchAlertLogs]);
 
   if (!isOpen) return null;
+
+  const isChannelLimitReached = !isAdmin && channels.length >= policy.maxAlertChannels;
+  const isKakaoLocked = channelType === 'kakao' && !policy.allowKakaoAlert;
 
   const handleAddChannel = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,13 +223,28 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
         <div className="overflow-y-auto py-4 space-y-6 flex-1">
           {/* Add Channel Form */}
           <form onSubmit={handleAddChannel} className="space-y-4 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-white/5">
-            <h4 className="text-xs font-semibold text-cyan-600 dark:text-cyan-300 uppercase tracking-wider">
-              + 신규 알림 수신처 추가
-            </h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold text-cyan-600 dark:text-cyan-300 uppercase tracking-wider">
+                + 신규 알림 수신처 추가
+              </h4>
+              <span className="text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300">
+                {policy.planName} 한도: {channels.length} /{' '}
+                {policy.maxAlertChannels >= 999999 ? '∞' : `${policy.maxAlertChannels}개`}
+              </span>
+            </div>
 
             {error && (
-              <div className="p-2.5 rounded-lg bg-red-50 dark:bg-pink-950/60 border border-red-200 dark:border-pink-500/30 text-xs text-red-600 dark:text-pink-300">
-                ⚠️ {error}
+              <div className="p-2.5 rounded-lg bg-red-50 dark:bg-pink-950/60 border border-red-200 dark:border-pink-500/30 text-xs text-red-600 dark:text-pink-300 space-y-1">
+                <div>⚠️ {error}</div>
+                {(error.includes('플랜') || error.includes('업그레이드')) && (
+                  <Link
+                    href="/pricing"
+                    onClick={onClose}
+                    className="inline-block underline font-semibold text-cyan-700 dark:text-cyan-300"
+                  >
+                    요금제 비교 및 업그레이드 안내 →
+                  </Link>
+                )}
               </div>
             )}
 
@@ -249,25 +274,67 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setChannelType('kakao')}
-                className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors flex items-center justify-center gap-1.5 ${
+                className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors flex items-center justify-center gap-1 ${
                   channelType === 'kakao'
                     ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300'
                     : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
                 }`}
               >
-                카카오 알림톡/SMS
+                <span>카카오 알림톡/SMS</span>
+                {!policy.allowKakaoAlert && (
+                  <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold">
+                    Starter+
+                  </span>
+                )}
               </button>
             </div>
+
+            {isKakaoLocked ? (
+              <div className="p-3 rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-200 space-y-1.5">
+                <p className="font-semibold">
+                  🔒 카카오 알림톡/SMS는 Starter(월 50건) · Business(월 300건) 플랜 전용 기능입니다.
+                </p>
+                <p className="text-[11px] opacity-90">
+                  현재 Free 플랜에서는 Slack 및 Discord 웹훅 알림을 이용하실 수 있습니다.
+                </p>
+                <Link
+                  href="/pricing"
+                  onClick={onClose}
+                  className="inline-block underline font-bold text-emerald-700 dark:text-emerald-400"
+                >
+                  Starter / Business 업그레이드 안내 보기 →
+                </Link>
+              </div>
+            ) : isChannelLimitReached ? (
+              <div className="p-3 rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-200 space-y-1.5">
+                <p className="font-semibold">
+                  ⚠️ 현재 {policy.planName} 플랜의 최대 알림 수신처 등록 한도({policy.maxAlertChannels}개)에 도달했습니다.
+                </p>
+                <Link
+                  href="/pricing"
+                  onClick={onClose}
+                  className="inline-block underline font-bold text-emerald-700 dark:text-emerald-400"
+                >
+                  상위 요금제로 수신처 한도 늘리기 →
+                </Link>
+              </div>
+            ) : null}
 
             <div>
               <label className="block text-xs text-slate-700 dark:text-slate-300 mb-1">
                 {channelType === 'slack' && 'Slack Incoming Webhook URL'}
                 {channelType === 'discord' && 'Discord Webhook URL'}
-                {channelType === 'kakao' && '수신 휴대폰 번호 (예: 01012345678)'}
+                {channelType === 'kakao' &&
+                  `수신 휴대폰 번호 (예: 01012345678${
+                    policy.allowKakaoAlert && policy.monthlyKakaoQuota < 999999
+                      ? ` · 월 ${policy.monthlyKakaoQuota}건 한도`
+                      : ''
+                  })`}
               </label>
               <input
                 type={channelType === 'kakao' ? 'tel' : 'url'}
                 required
+                disabled={isKakaoLocked || isChannelLimitReached}
                 placeholder={
                   channelType === 'slack'
                     ? 'https://hooks.slack.com/services/...'
@@ -277,14 +344,14 @@ export const AlertSettingsModal: React.FC<AlertSettingsModalProps> = ({
                 }
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-slate-100 text-xs font-mono focus:outline-none focus:border-cyan-500"
+                className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-slate-900 dark:text-slate-100 text-xs font-mono focus:outline-none focus:border-cyan-500 disabled:opacity-50"
               />
             </div>
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isKakaoLocked || isChannelLimitReached}
                 className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-blue-400 hover:from-cyan-300 hover:to-blue-300 transition-all shadow-md shadow-cyan-500/20 disabled:opacity-50"
               >
                 {isSubmitting ? '추가 중...' : '알림 수신처 등록'}

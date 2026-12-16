@@ -1,11 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { queryDB } from '@/lib/db';
+import { getPlanPolicy } from '@/lib/plan-policy';
 import {
   sendSlackNotification,
   sendDiscordNotification,
   sendSolapiNotification,
 } from '@/lib/notifier';
 
+const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
+
+async function getAuthContext(request: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (session?.user && (session.user as any).id) {
+    const userId = String((session.user as any).id);
+    let planTier = (session.user as any).planTier || 'Free';
+    try {
+      const subs = await queryDB<{ plan_tier: string }>(
+        'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
+        [userId]
+      );
+      if (subs[0]?.plan_tier) planTier = subs[0].plan_tier;
+    } catch {
+      // Fallback
+    }
+    return { isAuthorized: true, isAdmin: false, planTier };
+  }
+
+  const cookie = request.cookies.get('session_token');
+  if (cookie && cookie.value === AUTH_TOKEN) {
+    return { isAuthorized: true, isAdmin: true, planTier: 'Admin' };
+  }
+  const tokenParam = request.nextUrl.searchParams.get('token');
+  if (tokenParam === AUTH_TOKEN) {
+    return { isAuthorized: true, isAdmin: true, planTier: 'Admin' };
+  }
+
+  return { isAuthorized: false, isAdmin: false, planTier: 'Free' };
+}
+
 export async function POST(request: NextRequest) {
+  const auth = await getAuthContext(request);
+  if (!auth.isAuthorized) {
+    return NextResponse.json(
+      { error: 'Unauthorized', message: '로그인이 필요합니다.' },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await request.json();
     const { channel_type, destination } = body;
@@ -17,9 +60,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const policy = getPlanPolicy(auth.planTier, auth.isAdmin);
+    if ((channel_type === 'kakao' || channel_type === 'sms') && !policy.allowKakaoAlert) {
+      return NextResponse.json(
+        {
+          error: 'Forbidden',
+          message: '카카오 알림톡/SMS 테스트 발송은 Starter 이상 요금제에서 지원됩니다.',
+        },
+        { status: 403 }
+      );
+    }
+
     let success = false;
-    const testTargetName = '테스트 서비스 (watchdog-hq)';
-    const testTargetUrl = 'http://localhost:3088';
+    const testTargetName = '테스트 서비스 (watchdog)';
+    const testTargetUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://watchdog-hq.vercel.app';
 
     if (channel_type === 'slack') {
       success = await sendSlackNotification(
@@ -29,7 +83,7 @@ export async function POST(request: NextRequest) {
         true,
         200,
         15,
-        '🎉 테스트 알림 발송 성공! watchdog-hq 실시간 장애 알림 연동이 완료되었습니다.'
+        '🎉 테스트 알림 발송 성공! watchdog 실시간 장애 알림 연동이 완료되었습니다.'
       );
     } else if (channel_type === 'discord') {
       success = await sendDiscordNotification(
@@ -39,7 +93,7 @@ export async function POST(request: NextRequest) {
         true,
         200,
         15,
-        '🎉 테스트 알림 발송 성공! watchdog-hq 실시간 장애 알림 연동이 완료되었습니다.'
+        '🎉 테스트 알림 발송 성공! watchdog 실시간 장애 알림 연동이 완료되었습니다.'
       );
     } else if (channel_type === 'kakao' || channel_type === 'sms') {
       success = await sendSolapiNotification(
@@ -47,7 +101,7 @@ export async function POST(request: NextRequest) {
         testTargetName,
         true,
         200,
-        '🎉 테스트 알림 발송 성공! watchdog-hq 알림 연동이 완료되었습니다.'
+        '🎉 테스트 알림 발송 성공! watchdog 알림 연동이 완료되었습니다.'
       );
     }
 

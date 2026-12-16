@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import { queryDB, memoryStore } from './db';
+import { DB_TYPE, pool, queryDB, memoryStore } from './db';
+import { getPlanPolicy } from './plan-policy';
 
 const SOLAPI_API_KEY = process.env.SOLAPI_API_KEY || '';
 const SOLAPI_API_SECRET = process.env.SOLAPI_API_SECRET || '';
@@ -261,6 +262,66 @@ export async function sendSolapiNotification(
   return result.ok;
 }
 
+async function checkUserKakaoQuota(userId?: string): Promise<{ allowed: boolean; reason: string }> {
+  if (!userId) {
+    return { allowed: true, reason: '' };
+  }
+
+  try {
+    const subs = await queryDB<{ plan_tier: string }>(
+      'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
+      [userId]
+    );
+    const planTier = subs[0]?.plan_tier || 'Free';
+    const policy = getPlanPolicy(planTier, false);
+
+    if (!policy.allowKakaoAlert) {
+      return {
+        allowed: false,
+        reason: 'Free 플랜에서는 카카오 알림톡/SMS가 지원되지 않습니다.',
+      };
+    }
+
+    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+    let sentThisMonth = 0;
+
+    if (DB_TYPE === 'postgres') {
+      const res = await pool.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt
+         FROM alert_logs
+         WHERE user_id = $1
+           AND channel_type IN ('kakao', 'sms')
+           AND is_success = true
+           AND sent_at >= $2`,
+        [userId, monthStart]
+      );
+      sentThisMonth = Number(res.rows[0]?.cnt || 0);
+    } else {
+      const rows = await queryDB<{ cnt: number }>(
+        `SELECT COUNT(*) as cnt
+         FROM alert_logs
+         WHERE user_id = $1
+           AND channel_type IN ('kakao', 'sms')
+           AND is_success = $2
+           AND sent_at >= $3`,
+        [userId, true, monthStart.toISOString()]
+      );
+      sentThisMonth = Number(rows[0]?.cnt || 0);
+    }
+
+    if (sentThisMonth >= policy.monthlyKakaoQuota) {
+      return {
+        allowed: false,
+        reason: `${policy.planName} 플랜 월간 알림톡/SMS 한도(${policy.monthlyKakaoQuota}건)를 초과했습니다.`,
+      };
+    }
+
+    return { allowed: true, reason: '' };
+  } catch {
+    return { allowed: true, reason: '' };
+  }
+}
+
 async function recordAlertLog(entry: {
   targetId: number;
   targetName: string;
@@ -383,13 +444,18 @@ export async function dispatchAlerts(
             errorMsg
           );
         } else if (channel_type === 'kakao' || channel_type === 'sms') {
-          result = await sendSolapiWithResult(
-            destination,
-            targetName,
-            isOnline,
-            statusCode,
-            errorMsg
-          );
+          const quota = await checkUserKakaoQuota(userId);
+          if (!quota.allowed) {
+            result = { ok: false, errorMessage: quota.reason };
+          } else {
+            result = await sendSolapiWithResult(
+              destination,
+              targetName,
+              isOnline,
+              statusCode,
+              errorMsg
+            );
+          }
         }
 
         await recordAlertLog({

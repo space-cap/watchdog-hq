@@ -433,6 +433,8 @@ export function DashboardClient({
         isOpen={isAlertModalOpen}
         onClose={() => setIsAlertModalOpen(false)}
         initialTab={alertModalTab}
+        planTier={planTier}
+        isAdmin={isAdmin && !hasSessionUser}
       />
       <TargetStatsModal
         target={statsTarget}

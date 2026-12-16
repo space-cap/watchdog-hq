@@ -54,7 +54,7 @@ const PLANS: PlanSpec[] = [
       { text: '감시 대상 최대 2개', included: true },
       { text: '5분 (300초) 점검 주기', included: true },
       { text: '연속 실패 임계치 (1~5회) & 상세 통계', included: true },
-      { text: 'Slack & Discord 웹훅 알림', included: true },
+      { text: 'Slack & Discord 웹훅 알림 (최대 2개 수신처)', included: true },
       { text: '카카오 알림톡 / SMS 미지원', included: false },
     ],
   },
@@ -73,7 +73,7 @@ const PLANS: PlanSpec[] = [
       { text: '감시 대상 최대 10개', included: true },
       { text: '1분 (60초) 고속 점검 주기', included: true },
       { text: '카카오 알림톡 / SMS 월 50건', included: true },
-      { text: 'Slack & Discord 웹훅 무제한', included: true },
+      { text: 'Slack & Discord 웹훅 무제한 (최대 10개 수신처)', included: true },
       { text: '연속 실패 임계치 & 30일 시간별 통계', included: true },
     ],
   },
@@ -91,7 +91,7 @@ const PLANS: PlanSpec[] = [
       { text: '감시 대상 최대 50개', included: true },
       { text: '30초 초고속 실시간 점검', included: true },
       { text: '카카오 알림톡 / SMS 월 300건', included: true },
-      { text: 'Slack & Discord 웹훅 무제한', included: true },
+      { text: 'Slack & Discord 웹훅 무제한 (최대 30개 수신처)', included: true },
       { text: '24/7 우선 기술 지원', included: true },
     ],
   },
@@ -387,9 +387,9 @@ export function PricingClient({ viewer }: { viewer: PricingViewerContext }) {
                 </tr>
                 <tr>
                   <td className="py-3 px-5 font-sans font-semibold">Slack · Discord 웹훅</td>
-                  <td className="py-3 px-5">무제한</td>
-                  <td className="py-3 px-5">무제한</td>
-                  <td className="py-3 px-5">무제한</td>
+                  <td className="py-3 px-5">최대 2개 수신처</td>
+                  <td className="py-3 px-5">최대 10개 (무제한 발송)</td>
+                  <td className="py-3 px-5">최대 30개 (무제한 발송)</td>
                 </tr>
               </tbody>
             </table>
