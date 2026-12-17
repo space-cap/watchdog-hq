@@ -24,8 +24,11 @@ export default async function SettingsPage() {
         email: string;
         name: string | null;
         password_hash: string | null;
+        auth_provider: string | null;
         created_at: string;
-      }>('SELECT id, email, name, password_hash, created_at FROM users WHERE id = $1', [userId]),
+      }>('SELECT id, email, name, password_hash, auth_provider, created_at FROM users WHERE id = $1', [
+        userId,
+      ]),
       pool.query<{ plan_tier: string }>('SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1', [
         userId,
       ]),
@@ -44,6 +47,7 @@ export default async function SettingsPage() {
         email: user.email,
         name: user.name || user.email.split('@')[0],
         hasPassword: Boolean(user.password_hash),
+        authProvider: user.auth_provider || (user.password_hash ? 'credentials' : 'oauth'),
         planTier: policy.planName,
         targetCount: Number(targetCountRes.rows[0]?.count || 0),
         maxTargets: policy.maxTargets,
@@ -53,7 +57,7 @@ export default async function SettingsPage() {
     }
   } else {
     const users = await queryDB<any>(
-      'SELECT id, email, name, password_hash, created_at FROM users WHERE id = $1',
+      'SELECT id, email, name, password_hash, auth_provider, created_at FROM users WHERE id = $1',
       [userId]
     );
     const user = users[0];
@@ -72,6 +76,7 @@ export default async function SettingsPage() {
         email: user.email,
         name: user.name || user.email.split('@')[0],
         hasPassword: Boolean(user.password_hash),
+        authProvider: user.auth_provider || (user.password_hash ? 'credentials' : 'oauth'),
         planTier: policy.planName,
         targetCount: Number(targets[0]?.count || 0),
         maxTargets: policy.maxTargets,

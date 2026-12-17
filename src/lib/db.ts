@@ -41,6 +41,7 @@ async function initSqliteTables() {
         password_hash TEXT,
         name TEXT,
         role TEXT DEFAULT 'user',
+        auth_provider TEXT DEFAULT 'credentials',
         plan_tier TEXT DEFAULT 'Free',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
@@ -151,6 +152,11 @@ async function initSqliteTables() {
     }
     try {
       await sqliteClient.execute("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user';");
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute("ALTER TABLE users ADD COLUMN auth_provider TEXT DEFAULT 'credentials';");
     } catch {
       // Column already exists
     }

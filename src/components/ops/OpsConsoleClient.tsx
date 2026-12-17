@@ -55,6 +55,7 @@ interface OpsUserRow {
   email: string;
   name: string | null;
   role: string;
+  auth_provider?: string;
   plan_tier: string;
   subscription_status: string;
   target_count: number;
@@ -524,6 +525,7 @@ export function OpsConsoleClient({
                     }}
                   >
                     <th className="py-3 px-4">회원</th>
+                    <th className="py-3 px-4">가입 방식</th>
                     <th className="py-3 px-4">권한</th>
                     <th className="py-3 px-4">타겟 수</th>
                     <th className="py-3 px-4">요금제</th>
@@ -545,6 +547,23 @@ export function OpsConsoleClient({
                             {u.name || '-'}
                           </div>
                           <div className="font-mono text-[11px] text-zinc-500">{u.email}</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              u.auth_provider === 'google'
+                                ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400'
+                                : u.auth_provider === 'github'
+                                  ? 'bg-purple-500/15 text-purple-700 dark:text-purple-400'
+                                  : 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                            }`}
+                          >
+                            {u.auth_provider === 'google'
+                              ? 'Google'
+                              : u.auth_provider === 'github'
+                                ? 'GitHub'
+                                : '이메일'}
+                          </span>
                         </td>
                         <td className="py-3 px-4 font-mono">
                           <span

@@ -27,9 +27,10 @@ export async function GET() {
           email: string;
           name: string | null;
           password_hash: string | null;
+          auth_provider: string | null;
           role: string;
           created_at: string;
-        }>('SELECT id, email, name, password_hash, role, created_at FROM users WHERE id = $1', [userId]),
+        }>('SELECT id, email, name, password_hash, auth_provider, role, created_at FROM users WHERE id = $1', [userId]),
         pool.query<{ plan_tier: string; status: string; updated_at: string }>(
           'SELECT plan_tier, status, updated_at FROM subscriptions WHERE user_id = $1 LIMIT 1',
           [userId]
@@ -53,6 +54,7 @@ export async function GET() {
         email: user.email,
         name: user.name || user.email.split('@')[0],
         hasPassword: Boolean(user.password_hash),
+        authProvider: user.auth_provider || (user.password_hash ? 'credentials' : 'oauth'),
         role: user.role || 'user',
         createdAt: user.created_at,
         planTier: policy.planName,
@@ -63,7 +65,7 @@ export async function GET() {
       });
     }
 
-    const users = await queryDB<any>('SELECT id, email, name, password_hash, role, created_at FROM users WHERE id = $1', [
+    const users = await queryDB<any>('SELECT id, email, name, password_hash, auth_provider, role, created_at FROM users WHERE id = $1', [
       userId,
     ]);
     const user = users[0];
@@ -85,6 +87,7 @@ export async function GET() {
       email: user.email,
       name: user.name || user.email.split('@')[0],
       hasPassword: Boolean(user.password_hash),
+      authProvider: user.auth_provider || (user.password_hash ? 'credentials' : 'oauth'),
       role: user.role || 'user',
       createdAt: user.created_at,
       planTier: policy.planName,

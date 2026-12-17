@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
            u.email,
            u.name,
            u.role,
+           COALESCE(u.auth_provider, CASE WHEN u.password_hash IS NOT NULL THEN 'credentials' ELSE 'oauth' END) AS auth_provider,
            u.created_at,
            COALESCE(s.plan_tier, 'Free') AS plan_tier,
            COALESCE(s.status, 'active') AS subscription_status,
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
          LEFT JOIN subscriptions s ON s.user_id = u.id
          LEFT JOIN health_targets t ON t.user_id = u.id
          ${whereSql}
-         GROUP BY u.id, u.email, u.name, u.role, u.created_at, s.plan_tier, s.status
+         GROUP BY u.id, u.email, u.name, u.role, u.auth_provider, u.password_hash, u.created_at, s.plan_tier, s.status
          ORDER BY u.created_at DESC
          LIMIT 200`,
         params
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
     }
 
     const users = await queryDB<any>(
-      'SELECT id, email, name, role, plan_tier, created_at FROM users ORDER BY created_at DESC LIMIT 200'
+      "SELECT id, email, name, role, COALESCE(auth_provider, 'credentials') AS auth_provider, plan_tier, created_at FROM users ORDER BY created_at DESC LIMIT 200"
     );
     return NextResponse.json({ users });
   } catch (error) {

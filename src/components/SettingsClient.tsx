@@ -21,6 +21,7 @@ export interface AccountProfile {
   email: string;
   name: string;
   hasPassword: boolean;
+  authProvider?: string;
   planTier: string;
   targetCount: number;
   maxTargets: number;
@@ -253,7 +254,14 @@ export function SettingsClient({ initialProfile }: SettingsClientProps) {
               <div className="text-lg font-bold mt-1" style={{ color: 'var(--text-primary)' }}>
                 {new Date(profile.createdAt).toLocaleDateString('ko-KR')}
               </div>
-              <div className="text-[11px] text-zinc-500 mt-1 truncate">{profile.email}</div>
+              <div className="text-[11px] text-zinc-500 mt-1 truncate">
+                {profile.email} ·{' '}
+                {profile.authProvider === 'google'
+                  ? 'Google 가입'
+                  : profile.authProvider === 'github'
+                    ? 'GitHub 가입'
+                    : '이메일 가입'}
+              </div>
             </div>
           </div>
         </section>

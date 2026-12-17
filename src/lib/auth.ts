@@ -110,10 +110,10 @@ export const authOptions: NextAuthOptions = {
           let userId = existingUsers && existingUsers[0] ? existingUsers[0].id : null;
 
           if (!userId) {
-            // Create new user in PostgreSQL
+            // Create new user in PostgreSQL with OAuth provider recorded
             const newUsers = await queryDB<any>(
-              'INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id',
-              [user.email?.toLowerCase(), user.name]
+              'INSERT INTO users (email, name, auth_provider) VALUES ($1, $2, $3) RETURNING id',
+              [user.email?.toLowerCase(), user.name, account.provider]
             );
             if (newUsers && newUsers[0]) {
               userId = newUsers[0].id;
@@ -122,6 +122,17 @@ export const authOptions: NextAuthOptions = {
                 'INSERT INTO subscriptions (user_id, plan_tier, status) VALUES ($1, $2, $3)',
                 [userId, 'Free', 'active']
               );
+            }
+          } else {
+            const existing = existingUsers[0];
+            if (
+              !existing.password_hash &&
+              (!existing.auth_provider || existing.auth_provider === 'credentials')
+            ) {
+              await queryDB('UPDATE users SET auth_provider = $1 WHERE id = $2', [
+                account.provider,
+                userId,
+              ]);
             }
           }
           if (userId) {
