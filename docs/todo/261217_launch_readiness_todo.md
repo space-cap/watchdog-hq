@@ -15,7 +15,7 @@
 | **3** | 카카오 알림톡/SMS 실연동(`Solapi`) 및 `templateId` 보완 | P1 | **대기** | 키·채널·템플릿 승인 후 코드 매핑 |
 | **4** | 실전 장애 → 알림 수신 → 복구 End-to-End 모의 테스트 | P0 | **대기** | Slack 웹훅 실제 수신 및 `alert_logs` 확인 |
 | **5** | 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) 및 가입 동의 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
-| **6** | 비밀번호 찾기(`/forgot-password`) 및 회원가입 봇 방어 | P1 | **진행 중** | UI·API·Rate Limit 완료 · 메일 발송 키(`RESEND`/`SMTP`) 등록 대기 |
+| **6** | 비밀번호 찾기(`/forgot-password`) 및 회원가입 봇 방어 | P1 | **완료** | 2026-12-17 반영 (`mail.pl3.kr` Resend 실발송 검증) |
 | **7** | `suspended`(계정 정지) 로그인 · API · Go Checker 차단 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **8** | Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 | P0 | **대기** | 실제 소셜 로그인 1회 테스트 필요 |
 
@@ -48,12 +48,12 @@
 - [x] `src/app/register/page.tsx` 필수 동의 체크박스 및 `src/app/api/auth/register/route.ts` 서버 검증 추가 (`e76eac4`)
 - [ ] **최종 검토:** 실제 운영 주체(상호·이메일 등) 정보 반영 필요 시 약관 문구 최종 검수
 
-### 6. 비밀번호 찾기/재설정 및 회원가입 봇 방어 *(코드 완료 · 환경변수 설정 대기)*
+### 6. 비밀번호 찾기/재설정 및 회원가입 봇 방어 *(완료)*
 - [x] `password_reset_tokens`, `auth_rate_limits` 테이블(만료 시각 30분·일회용 SHA-256 해시 토큰·DB 원자적 Rate Limit) 설계 및 생성
 - [x] `src/lib/mailer.ts` 이메일 발송기 구현 (`RESEND_API_KEY` HTTP API 및 `nodemailer` SMTP 이중 지원)
 - [x] `/forgot-password`, `/reset-password` UI + `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` API 구현 및 `src/components/LoginFormClient.tsx` 연결
 - [x] `src/app/api/auth/register/route.ts` 및 `src/app/register/page.tsx`에 DB 기반 IP Rate Limit(15분 5회) 및 허니팟 봇 방어 적용
-- [ ] **운영 설정:** Vercel `watchdog-hq` Production 환경변수에 `RESEND_API_KEY`(+`MAIL_FROM`) 또는 `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` 등록 후 재설정 메일 실발송 1회 테스트
+- [x] **운영 설정:** Vercel `watchdog-hq` Production 환경변수에 `RESEND_API_KEY` + `MAIL_FROM="watchdog <noreply@mail.pl3.kr>"` 등록 및 실발송 테스트 완료 (HTTP 200)
 
 ### 7. `suspended`(계정 정지) 실효성 적용 *(완료)*
 - [x] `src/lib/auth.ts`에서 일반 로그인 및 Google/GitHub OAuth 로그인 시 `subscriptions.status === 'suspended'` 차단 (`e76eac4`)
