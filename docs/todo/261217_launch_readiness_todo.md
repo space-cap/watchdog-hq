@@ -11,7 +11,7 @@
 | 번호 | 항목 | 우선순위 | 상태 | 비고 |
 | :---: | :--- | :---: | :---: | :--- |
 | **1** | 일반 유저 `서버 리소스` 탭 비노출 및 API 접근 제한 | P0 | **완료** | 2026-12-17 반영 (`e76eac4`) |
-| **2** | `/pricing` 업그레이드 문의 창구 추가 | P0 | **진행 중** | UI 완료 · 운영 수신 이메일 설정 확인 |
+| **2** | `/pricing` 업그레이드 문의 창구 추가 | P0 | **완료** | 2026-12-17 반영 (`support@pl3.kr` Cloudflare 라우팅) |
 | **3** | 카카오 알림톡/SMS 실연동(`Solapi`) 및 `templateId` 보완 | P1 | **대기** | 키·채널·템플릿 승인 후 코드 매핑 |
 | **4** | 실전 장애 → 알림 수신 → 복구 End-to-End 모의 테스트 | P0 | **대기** | Slack 웹훅 실제 수신 및 `alert_logs` 확인 |
 | **5** | 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) 및 가입 동의 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
@@ -27,9 +27,9 @@
 - [x] `src/components/DashboardClient.tsx`, `src/components/MobileMenu.tsx`에서 마스터 토큰(`AUTH_TOKEN`) 관리자 외 일반 로그인 사용자에게 `서버 리소스` 탭 숨김 처리 (`e76eac4`)
 - [x] `src/app/api/agents/status/route.ts`에서 마스터 토큰 또는 DB `role = 'admin'` 계정만 접근 가능하도록 제한 (`e76eac4`)
 
-### 2. `/pricing` 업그레이드 신청 문의 창구 보완 *(일부 완료)*
+### 2. `/pricing` 업그레이드 신청 문의 창구 보완 *(완료)*
 - [x] `src/lib/site-config.ts`에 `SUPPORT_EMAIL`(`NEXT_PUBLIC_SUPPORT_EMAIL`) 추가 및 `src/components/PricingClient.tsx` 모달에 문의 이메일 · `이메일 문의(mailto:)` 버튼 추가 (`e76eac4`)
-- [ ] **운영 설정:** Vercel `watchdog-hq` Production 환경변수에 실제 수신 가능한 운영자 이메일 `NEXT_PUBLIC_SUPPORT_EMAIL` 등록 여부 확정 (미등록 시 기본값 `support@watchdog.co.kr` 표시)
+- [x] **운영 설정:** Cloudflare Email Routing(`support@pl3.kr`) 구성 및 `.env`/`.env.local` · Vercel `watchdog-hq` Production(`NEXT_PUBLIC_SUPPORT_EMAIL="support@pl3.kr"`) · `site-config.ts` 기본값 반영 및 실발송 테스트 완료 (HTTP 200)
 
 ### 3. 카카오 알림톡 / SMS 실연동 (`Solapi`) 및 `templateId` 보완
 - [ ] 솔라피(Solapi) 콘솔에서 API Key / Secret 발급, 발신번호 등록 및 카카오 비즈니스 채널(PFID) 연동
