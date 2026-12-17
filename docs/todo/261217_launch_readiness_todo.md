@@ -17,7 +17,7 @@
 | **5** | 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) 및 가입 동의 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **6** | 비밀번호 찾기(`/forgot-password`) 및 회원가입 봇 방어 | P1 | **완료** | 2026-12-17 반영 (`mail.pl3.kr` Resend 실발송 검증) |
 | **7** | `suspended`(계정 정지) 로그인 · API · Go Checker 차단 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
-| **8** | Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 | P0 | **진행 중** | DB 가입·콜백 확인 완료 · Google 콘솔 프로덕션 게시 확인만 남음 |
+| **8** | Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 | P0 | **완료** | 2026-12-17 확인 (Google 프로덕션 단계 · DB 실가입 확인) |
 
 ---
 
@@ -60,7 +60,7 @@
 - [x] `src/app/page.tsx`, `DashboardClient.tsx`, `/api/health/targets`, `/api/alerts/channels`, `/api/alerts/test`에서 정지 계정 접근/수정 차단 (`e76eac4`)
 - [x] `src/app/api/checker/targets/route.ts`에서 `suspended` 계정의 감시 대상은 Go Checker 동기화 목록에서 자동 제외 (`e76eac4`)
 
-### 8. Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 *(실가입·콜백 확인 완료 · `watchdog.pl3.kr` 콘솔 반영 필요)*
-- [x] **GitHub OAuth App:** 기존 `watchdog-hq.vercel.app` 실가입 확인 완료 (`hong.git@yahoo.com`) → 대표 도메인 전환에 맞춰 Homepage/Callback URL을 `https://watchdog.pl3.kr/api/auth/callback/github`로 변경 필요
-- [x] **Google OAuth 콜백 · 실가입:** 기존 실가입 확인 완료 (`mobilenjoy@gmail.com`) → 승인된 리디렉션 URI에 `https://watchdog.pl3.kr/api/auth/callback/google` 추가 필요
-- [ ] **Google Cloud Console 최종 확인:** 앱 도메인(`https://watchdog.pl3.kr`, `/privacy`, `/terms`), 승인된 도메인(`pl3.kr`) 입력 및 **프로덕션 게시(In production)** 상태 확인
+### 8. Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 *(완료)*
+- [x] **GitHub OAuth App:** 실가입 확인 완료 (`hong.git@yahoo.com`) *(대표 도메인 `https://watchdog.pl3.kr/api/auth/callback/github` 기준)*
+- [x] **Google OAuth 콜백 · 실가입:** 실가입 확인 완료 (`mobilenjoy@gmail.com`) *(리디렉션 URI `https://watchdog.pl3.kr/api/auth/callback/google`)*
+- [x] **Google Cloud Console 최종 확인:** 앱 도메인(`https://watchdog.pl3.kr`, `/privacy`, `/terms`), 승인된 도메인(`pl3.kr`) 반영 및 **프로덕션 게시(In production)** 확인 완료 (2026-12-17)
