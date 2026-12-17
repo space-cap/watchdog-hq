@@ -1,11 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { queryDB } from '@/lib/db';
+import { checkAuthRateLimit, extractClientIp } from '@/lib/rate-limit';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
   try {
+    const clientIp = extractClientIp(request);
+    const rate = await checkAuthRateLimit('register', clientIp, 5, 15 * 60);
+    if (!rate.allowed) {
+      const waitMin = Math.max(1, Math.ceil(rate.retryAfterSec / 60));
+      return NextResponse.json(
+        {
+          error: 'Too Many Requests',
+          message: `회원가입 요청이 너무 많습니다. 약 ${waitMin}분 후에 다시 시도해 주세요.`,
+        },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     const body = await request.json();
-    const { name, email, password, agreedToTerms } = body;
+    const { name, email, password, agreedToTerms, website } = body;
+
+    // Honeypot bot trap
+    if (typeof website === 'string' && website.trim().length > 0) {
+      return NextResponse.json(
+        { error: 'Bad Request', message: '비정상적인 회원가입 요청이 감지되었습니다.' },
+        { status: 400 }
+      );
+    }
 
     if (!agreedToTerms) {
       return NextResponse.json(
@@ -14,21 +41,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return NextResponse.json(
         { error: 'Bad Request', message: '이메일과 비밀번호를 모두 입력해 주세요.' },
         { status: 400 }
       );
     }
 
-    if (password.length < 6) {
+    const normalizedEmail = email.toLowerCase().trim();
+    if (!EMAIL_REGEX.test(normalizedEmail) || normalizedEmail.length > 120) {
       return NextResponse.json(
-        { error: 'Bad Request', message: '비밀번호는 최소 6자리 이상이어야 합니다.' },
+        { error: 'Bad Request', message: '올바른 이메일 주소 형식을 입력해 주세요.' },
         { status: 400 }
       );
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    if (password.length < 6 || password.length > 100) {
+      return NextResponse.json(
+        { error: 'Bad Request', message: '비밀번호는 6자리 이상 100자리 이하이어야 합니다.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanName =
+      typeof name === 'string' && name.trim()
+        ? name.trim().slice(0, 50)
+        : normalizedEmail.split('@')[0].slice(0, 50);
 
     // Check if user already exists
     const existingUsers = await queryDB<any>('SELECT id FROM users WHERE email = $1', [
@@ -48,7 +86,7 @@ export async function POST(request: NextRequest) {
     // Insert user into DB
     const newUsers = await queryDB<any>(
       'INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id, email, name',
-      [normalizedEmail, name || normalizedEmail.split('@')[0], hashedPassword]
+      [normalizedEmail, cleanName, hashedPassword]
     );
 
     if (newUsers && newUsers[0]) {
@@ -65,7 +103,7 @@ export async function POST(request: NextRequest) {
           user: {
             id: userId,
             email: newUsers[0].email || normalizedEmail,
-            name: newUsers[0].name || name || normalizedEmail.split('@')[0],
+            name: newUsers[0].name || cleanName,
           },
         },
         { status: 201 }

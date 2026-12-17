@@ -111,6 +111,19 @@ async function initSqliteTables() {
         monthly_kakao_quota INTEGER DEFAULT 0,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
+      `CREATE TABLE IF NOT EXISTS password_reset_tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );`,
+      `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+        rate_key TEXT PRIMARY KEY,
+        attempt_count INTEGER NOT NULL DEFAULT 1,
+        window_start DATETIME DEFAULT CURRENT_TIMESTAMP
+      );`,
       `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Free', 'Free', 2, 300, 2, 0, 0);`,
       `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Starter', 'Starter Team', 10, 60, 10, 1, 50);`,
       `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Business', 'Business', 50, 30, 30, 1, 300);`,

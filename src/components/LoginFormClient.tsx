@@ -231,9 +231,17 @@ export function LoginFormClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-zinc-700 dark:text-zinc-300">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-[11px] font-sans text-zinc-500 hover:text-emerald-600 dark:hover:text-emerald-400 underline underline-offset-2"
+                >
+                  비밀번호를 잊으셨나요?
+                </Link>
+              </div>
               <input
                 type="password"
                 required
