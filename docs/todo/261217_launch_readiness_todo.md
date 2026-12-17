@@ -1,7 +1,7 @@
 # [할일 체크리스트] watchdog 정식 서비스 오픈 전 8가지 보완 사항
 
 - **작성일:** 2026-12-17
-- **대상:** `watchdog-hq` (`https://watchdog-hq.vercel.app`), `go-watchdog` (`140.245.64.172`), Oracle PostgreSQL (`134.185.117.166`)
+- **대상:** `watchdog-hq` (`https://watchdog.pl3.kr`), `go-watchdog` (`140.245.64.172`), Oracle PostgreSQL (`134.185.117.166`)
 - **목적:** 베타 오픈 이후 불특정 다수 대상 정식 공개·유료 SaaS 런칭 전에 누락되거나 확인이 필요한 8가지 항목을 체크리스트로 관리한다.
 
 ---
@@ -60,7 +60,7 @@
 - [x] `src/app/page.tsx`, `DashboardClient.tsx`, `/api/health/targets`, `/api/alerts/channels`, `/api/alerts/test`에서 정지 계정 접근/수정 차단 (`e76eac4`)
 - [x] `src/app/api/checker/targets/route.ts`에서 `suspended` 계정의 감시 대상은 Go Checker 동기화 목록에서 자동 제외 (`e76eac4`)
 
-### 8. Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 *(실가입·콜백 확인 완료 · Google 게시상태 확인만 남음)*
-- [x] **GitHub OAuth App:** `https://watchdog-hq.vercel.app/api/auth/callback/github` 등록 및 DB(`users`, `subscriptions`) 실가입 확인 완료 (`hong.git@yahoo.com`, `2026-12-15 07:38 UTC`, `has_password: false`)
-- [x] **Google OAuth 콜백 · 실가입:** `https://watchdog-hq.vercel.app/api/auth/callback/google` 연동 및 DB(`users`, `subscriptions`) 실가입 확인 완료 (`mobilenjoy@gmail.com`, `2026-12-15 07:50 UTC`, `has_password: false`)
-- [ ] **Google Cloud Console 최종 확인:** OAuth 동의 화면이 *테스트 모드(Testing)* 가 아닌 **프로덕션 게시(In production)** 상태인지 확인 *(홈페이지 `https://watchdog-hq.vercel.app`, 개인정보처리방침 `/privacy`, 이용약관 `/terms` 링크 등록)*
+### 8. Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 *(실가입·콜백 확인 완료 · `watchdog.pl3.kr` 콘솔 반영 필요)*
+- [x] **GitHub OAuth App:** 기존 `watchdog-hq.vercel.app` 실가입 확인 완료 (`hong.git@yahoo.com`) → 대표 도메인 전환에 맞춰 Homepage/Callback URL을 `https://watchdog.pl3.kr/api/auth/callback/github`로 변경 필요
+- [x] **Google OAuth 콜백 · 실가입:** 기존 실가입 확인 완료 (`mobilenjoy@gmail.com`) → 승인된 리디렉션 URI에 `https://watchdog.pl3.kr/api/auth/callback/google` 추가 필요
+- [ ] **Google Cloud Console 최종 확인:** 앱 도메인(`https://watchdog.pl3.kr`, `/privacy`, `/terms`), 승인된 도메인(`pl3.kr`) 입력 및 **프로덕션 게시(In production)** 상태 확인
