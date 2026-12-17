@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { SiteFooter } from '@/components/SiteFooter';
 
 interface PublicPageShellProps {
   children: React.ReactNode;
@@ -68,39 +69,7 @@ export function PublicPageShell({ children }: PublicPageShellProps) {
         {children}
       </main>
 
-      <footer
-        className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 mt-16 border-t flex flex-col sm:flex-row items-center justify-between text-xs font-mono gap-4"
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-400">
-          <Link href="/" className="font-bold text-zinc-900 dark:text-zinc-200 hover:underline">
-            watchdog
-          </Link>
-          <span>•</span>
-          <span>Zero-Downtime Reliability Engine</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-zinc-600 dark:text-zinc-400">
-          <Link href="/pricing" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-            요금제 안내
-          </Link>
-          <Link href="/docs/agent-install" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-            에이전트 설치 가이드
-          </Link>
-          <Link href="/docs/kakao-alert-setup" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-            알림톡 · 웹훅 가이드
-          </Link>
-          <Link href="/alternatives/uptimerobot" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-            UptimeRobot 대안 비교
-          </Link>
-          <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-            이용약관
-          </Link>
-          <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-            개인정보처리방침
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter contained />
     </div>
   );
 }

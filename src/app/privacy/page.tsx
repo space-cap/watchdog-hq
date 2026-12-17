@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicPageShell } from '@/components/PublicPageShell';
-import { SITE_NAME, SUPPORT_EMAIL } from '@/lib/site-config';
+import { BUSINESS_INFO, SITE_NAME, SUPPORT_EMAIL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: '개인정보처리방침 — watchdog',
@@ -85,16 +85,41 @@ export default function PrivacyPage() {
 
           <section className="instrument-card p-6 space-y-2">
             <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-              5. 이용자의 권리 및 문의처
+              5. 이용자의 권리 및 개인정보보호책임자
             </h2>
             <p>
               이용자는 언제든지 자신의 개인정보를 조회·수정하거나 회원 탈퇴를 통해 삭제를 요청할 수 있습니다.
-              개인정보 관련 문의 및 열람·정정 요청은{' '}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-mono">
-                {SUPPORT_EMAIL}
-              </a>
-              으로 연락해 주시기 바랍니다.
+              개인정보 관련 문의, 열람·정정·삭제 요청 및 불만 처리는 아래 개인정보보호책임자 또는 고객문의
+              채널로 연락해 주시기 바랍니다.
             </p>
+            <ul className="list-disc pl-5 space-y-1 pt-1">
+              {BUSINESS_INFO.companyName && (
+                <li>운영 주체: {BUSINESS_INFO.companyName}</li>
+              )}
+              <li>
+                개인정보보호책임자:{' '}
+                {BUSINESS_INFO.privacyOfficerName || `${SITE_NAME} 개인정보보호 담당자`}
+              </li>
+              <li>
+                이메일:{' '}
+                <a href={`mailto:${BUSINESS_INFO.privacyOfficerContact}`} className="underline font-mono">
+                  {BUSINESS_INFO.privacyOfficerContact}
+                </a>
+                {BUSINESS_INFO.privacyOfficerContact !== SUPPORT_EMAIL && (
+                  <>
+                    {' '}
+                    (고객센터:{' '}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-mono">
+                      {SUPPORT_EMAIL}
+                    </a>
+                    )
+                  </>
+                )}
+              </li>
+              {BUSINESS_INFO.supportPhone && (
+                <li>전화번호: {BUSINESS_INFO.supportPhone}</li>
+              )}
+            </ul>
           </section>
         </div>
       </article>

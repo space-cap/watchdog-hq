@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicPageShell } from '@/components/PublicPageShell';
-import { SITE_NAME, SUPPORT_EMAIL } from '@/lib/site-config';
+import { BUSINESS_INFO, SITE_NAME, SUPPORT_EMAIL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: '이용약관 — watchdog',
@@ -97,8 +97,15 @@ export default function TermsPage() {
               <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-mono">
                 {SUPPORT_EMAIL}
               </a>
+              {BUSINESS_INFO.supportPhone ? ` 또는 고객센터(${BUSINESS_INFO.supportPhone})` : ''}
               으로 연락해 주세요.
             </p>
+            {BUSINESS_INFO.companyName && (
+              <p className="text-xs text-zinc-500 pt-1">
+                운영 사업자: {BUSINESS_INFO.companyName}
+                {BUSINESS_INFO.businessRegNo ? ` (사업자등록번호: ${BUSINESS_INFO.businessRegNo})` : ''}
+              </p>
+            )}
           </section>
         </div>
       </article>

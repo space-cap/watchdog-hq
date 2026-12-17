@@ -22,6 +22,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { AgentMonitorTab } from '@/components/AgentMonitorTab';
 import { MobileMenu } from '@/components/MobileMenu';
 import { BrandLogo } from '@/components/BrandLogo';
+import { SiteFooter } from '@/components/SiteFooter';
 import { PlanPolicyMap } from '@/lib/plan-policy';
 import { SUPPORT_EMAIL } from '@/lib/site-config';
 
@@ -410,44 +411,7 @@ export function DashboardClient({
         {/* ============================================================
             PRECISION FOOTER
         ============================================================ */}
-        <footer
-          className="mt-24 pt-6 border-t flex flex-col sm:flex-row items-center justify-between text-xs font-mono gap-3"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-400">
-            <span className="font-bold text-zinc-900 dark:text-zinc-200">watchdog</span>
-            <span>•</span>
-            <span>Zero-Downtime Reliability Engine</span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 text-zinc-600 dark:text-zinc-400">
-            <Link href="/pricing" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-              요금제 안내
-            </Link>
-            <Link href="/docs/agent-install" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-              에이전트 설치
-            </Link>
-            <Link href="/docs/kakao-alert-setup" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-              알림톡 연동
-            </Link>
-            <Link href="/alternatives/uptimerobot" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-              UptimeRobot 비교
-            </Link>
-            <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-              이용약관
-            </Link>
-            <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-zinc-200">
-              개인정보처리방침
-            </Link>
-            <span className="hidden sm:inline text-zinc-400 dark:text-zinc-600">|</span>
-            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-              <span className="beacon-dot beacon-online" />
-              All Systems Operational
-            </span>
-            <span className="text-zinc-400 dark:text-zinc-600">|</span>
-            <span>© 2026</span>
-          </div>
-        </footer>
+        <SiteFooter />
       </div>
 
       {/* Mobile Menu Drawer */}

@@ -18,6 +18,7 @@
 | **6** | 비밀번호 찾기(`/forgot-password`) 및 회원가입 봇 방어 | P1 | **완료** | 2026-12-17 반영 (`mail.pl3.kr` Resend 실발송 검증) |
 | **7** | `suspended`(계정 정지) 로그인 · API · Go Checker 차단 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **8** | Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 | P0 | **완료** | 2026-12-17 확인 (Google 프로덕션 단계 · DB 실가입 확인) |
+| **9** | 상용 런칭 사업자 정보(푸터 · 약관 · PG 심사) 실값 반영 | P1 | **진행중** | `SiteFooter` · `BUSINESS_INFO` 구조 반영 완료, Vercel 실값 입력 대기 |
 
 ---
 
@@ -64,3 +65,8 @@
 - [x] **GitHub OAuth App:** 실가입 확인 완료 (`hong.git@yahoo.com`) *(대표 도메인 `https://watchdog.pl3.kr/api/auth/callback/github` 기준)*
 - [x] **Google OAuth 콜백 · 실가입:** 실가입 확인 완료 (`mobilenjoy@gmail.com`) *(리디렉션 URI `https://watchdog.pl3.kr/api/auth/callback/google`)*
 - [x] **Google Cloud Console 최종 확인:** 앱 도메인(`https://watchdog.pl3.kr`, `/privacy`, `/terms`), 승인된 도메인(`pl3.kr`) 반영 및 **프로덕션 게시(In production)** 확인 완료 (2026-12-17)
+
+### 9. 상용 런칭 사업자 정보(푸터 · 약관 · PG 심사) 실값 반영 *(진행중)*
+- [x] `src/lib/site-config.ts`(`BUSINESS_INFO`, `getFtcBusinessInfoUrl`) 및 공통 푸터 `src/components/SiteFooter.tsx` 구축, `DashboardClient.tsx`·`PublicPageShell.tsx` 통합 (`개인정보처리방침` 강조, 고객문의·책임자·호스팅사 `Vercel Inc.` 기본 표기)
+- [x] `/privacy` · `/terms` 페이지에 운영 주체 및 개인정보보호책임자 연동
+- [ ] **운영 설정:** 사업자등록 및 통신판매업 신고 완료 후 Vercel `watchdog-hq` Production 환경변수(`NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_CEO_NAME`, `NEXT_PUBLIC_BUSINESS_REG_NO`, `NEXT_PUBLIC_ECOMMERCE_REG_NO`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_PRIVACY_OFFICER_NAME`, `NEXT_PUBLIC_PRIVACY_OFFICER_CONTACT`) 등록 및 재배포
