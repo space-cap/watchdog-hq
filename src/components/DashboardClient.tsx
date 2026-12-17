@@ -3,7 +3,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { Radio, Monitor, Bell, Plus, LogOut, Settings, History, Sparkles } from 'lucide-react';
+import {
+  Radio,
+  Monitor,
+  Bell,
+  Plus,
+  LogOut,
+  Settings,
+  History,
+  Sparkles,
+  ShieldAlert,
+} from 'lucide-react';
 import { APICard, HealthStatusTarget } from '@/components/APICard';
 import { RegisterModal } from '@/components/RegisterModal';
 import { AlertSettingsModal } from '@/components/AlertSettingsModal';
@@ -13,11 +23,13 @@ import { AgentMonitorTab } from '@/components/AgentMonitorTab';
 import { MobileMenu } from '@/components/MobileMenu';
 import { BrandLogo } from '@/components/BrandLogo';
 import { PlanPolicyMap } from '@/lib/plan-policy';
+import { SUPPORT_EMAIL } from '@/lib/site-config';
 
 interface DashboardClientProps {
   initialHasSession: boolean;
   initialIsAdmin: boolean;
   initialPlanTier: string;
+  initialSuspended?: boolean;
   initialPlanPolicies?: PlanPolicyMap;
   initialUserName?: string | null;
   landingSlot: React.ReactNode;
@@ -27,6 +39,7 @@ export function DashboardClient({
   initialHasSession,
   initialIsAdmin,
   initialPlanTier,
+  initialSuspended = false,
   initialPlanPolicies,
   initialUserName,
   landingSlot,
@@ -45,6 +58,7 @@ export function DashboardClient({
 
   const hasSessionUser = authStatus === 'loading' ? initialHasSession : !!session?.user;
   const isLoggedIn = hasSessionUser || isAdmin;
+  const showServerTab = initialIsAdmin && !hasSessionUser;
 
   // Fetch status list
   const fetchStatus = useCallback(async () => {
@@ -208,7 +222,33 @@ export function DashboardClient({
           MAIN BODY VIEWPORT
       ============================================================ */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1 flex flex-col">
-        {isLoggedIn ? (
+        {initialSuspended && hasSessionUser ? (
+          <main className="flex-1 flex items-center justify-center py-12">
+            <div className="instrument-card p-8 max-w-md w-full text-center space-y-4">
+              <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
+                <ShieldAlert size={22} />
+              </div>
+              <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+                계정 이용이 일시 정지되었습니다
+              </h1>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                관리자에 의해 현재 계정의 모니터링 및 콘솔 접근이 중지되었습니다. 해제가 필요한 경우 운영팀(
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-mono">
+                  {SUPPORT_EMAIL}
+                </a>
+                )으로 문의해 주세요.
+              </p>
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: '/' })}
+                className="btn-secondary py-2 px-4 text-xs"
+              >
+                <LogOut size={13} />
+                <span>로그아웃</span>
+              </button>
+            </div>
+          </main>
+        ) : isLoggedIn ? (
           /* ============================================================
               AUTHENTICATED INSTRUMENT CONSOLE
           ============================================================ */
@@ -236,17 +276,19 @@ export function DashboardClient({
                   <span className="ml-1 text-[10px] opacity-75">({targets.length})</span>
                 </button>
 
-                <button
-                  onClick={() => setActiveTab('server-tab')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold transition-colors ${
-                    activeTab === 'server-tab'
-                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  <Monitor size={13} />
-                  <span>서버 리소스</span>
-                </button>
+                {showServerTab && (
+                  <button
+                    onClick={() => setActiveTab('server-tab')}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold transition-colors ${
+                      activeTab === 'server-tab'
+                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    <Monitor size={13} />
+                    <span>서버 리소스</span>
+                  </button>
+                )}
               </div>
 
               {/* Status Counters & Primary Action */}
@@ -354,9 +396,9 @@ export function DashboardClient({
                   </div>
                 )}
               </div>
-            ) : (
+            ) : showServerTab ? (
               <AgentMonitorTab />
-            )}
+            ) : null}
           </main>
         ) : (
           /* ============================================================
@@ -391,6 +433,12 @@ export function DashboardClient({
             <Link href="/alternatives/uptimerobot" className="hover:text-zinc-900 dark:hover:text-zinc-200">
               UptimeRobot 비교
             </Link>
+            <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+              이용약관
+            </Link>
+            <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+              개인정보처리방침
+            </Link>
             <span className="hidden sm:inline text-zinc-400 dark:text-zinc-600">|</span>
             <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
               <span className="beacon-dot beacon-online" />
@@ -408,6 +456,7 @@ export function DashboardClient({
         onClose={() => setIsMobileMenuOpen(false)}
         session={session}
         isAdmin={isAdmin}
+        showServerTab={showServerTab}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenRegister={() => {

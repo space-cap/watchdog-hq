@@ -11,12 +11,18 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!agreedToTerms) {
+      setError('이용약관 및 개인정보처리방침에 동의해 주세요.');
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError('비밀번호와 비밀번호 확인이 일치하지 않습니다.');
@@ -34,7 +40,7 @@ export default function RegisterPage() {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, agreedToTerms }),
       });
 
       const data = await response.json();
@@ -128,6 +134,36 @@ export default function RegisterPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 theme-text-main text-sm font-semibold focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors"
             />
+          </div>
+
+          <div className="pt-1">
+            <label className="flex items-start gap-2 text-xs theme-text-sub cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300"
+              />
+              <span>
+                <span className="font-bold text-cyan-700 dark:text-cyan-400">[필수]</span>{' '}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  className="underline font-semibold hover:text-cyan-600"
+                >
+                  이용약관
+                </Link>{' '}
+                및{' '}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  className="underline font-semibold hover:text-cyan-600"
+                >
+                  개인정보처리방침
+                </Link>
+                에 동의합니다.
+              </span>
+            </label>
           </div>
 
           <button

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, memoryStore, pool, queryDB } from '@/lib/db';
-import { getLivePlanPolicy } from '@/lib/plan-policy-server';
+import { getLivePlanPolicy, getUserSubscriptionState } from '@/lib/plan-policy-server';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
 
@@ -11,22 +11,14 @@ async function getAuthSession(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (session?.user) {
     const userId = (session.user as any).id || null;
-    let planTier = (session.user as any).planTier || 'Free';
-    if (userId) {
-      try {
-        const subs = await queryDB<{ plan_tier: string }>(
-          'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
-          [userId]
-        );
-        if (subs[0]?.plan_tier) planTier = subs[0].plan_tier;
-      } catch {
-        // Fallback to session planTier
-      }
-    }
+    const subState = userId
+      ? await getUserSubscriptionState(String(userId))
+      : { planTier: (session.user as any).planTier || 'Free', status: 'active' };
     return {
       isAuthenticated: true,
       userId,
-      planTier,
+      planTier: subState.planTier,
+      isSuspended: subState.status === 'suspended',
       isAdmin: false,
     };
   }
@@ -34,14 +26,14 @@ async function getAuthSession(request: NextRequest) {
   // 2. Admin master token check
   const cookie = request.cookies.get('session_token');
   if (cookie && cookie.value === AUTH_TOKEN) {
-    return { isAuthenticated: true, userId: null, planTier: 'Pro', isAdmin: true };
+    return { isAuthenticated: true, userId: null, planTier: 'Pro', isSuspended: false, isAdmin: true };
   }
   const tokenParam = request.nextUrl.searchParams.get('token');
   if (tokenParam === AUTH_TOKEN) {
-    return { isAuthenticated: true, userId: null, planTier: 'Pro', isAdmin: true };
+    return { isAuthenticated: true, userId: null, planTier: 'Pro', isSuspended: false, isAdmin: true };
   }
 
-  return { isAuthenticated: false, userId: null, planTier: 'Free', isAdmin: false };
+  return { isAuthenticated: false, userId: null, planTier: 'Free', isSuspended: false, isAdmin: false };
 }
 
 function isValidHttpUrl(raw: string): boolean {
@@ -60,6 +52,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: 'Unauthorized', message: '로그인이 필요합니다. 먼저 로그인하거나 가입해 주세요.' },
       { status: 401 }
+    );
+  }
+  if (auth.isSuspended) {
+    return NextResponse.json(
+      { error: 'Forbidden', message: '이용이 정지된 계정입니다. 관리자에게 문의해 주세요.' },
+      { status: 403 }
     );
   }
 
@@ -144,6 +142,12 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json(
       { error: 'Unauthorized', message: '로그인이 필요합니다.' },
       { status: 401 }
+    );
+  }
+  if (auth.isSuspended) {
+    return NextResponse.json(
+      { error: 'Forbidden', message: '이용이 정지된 계정입니다. 관리자에게 문의해 주세요.' },
+      { status: 403 }
     );
   }
 
@@ -269,6 +273,12 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json(
       { error: 'Unauthorized', message: '로그인이 필요합니다.' },
       { status: 401 }
+    );
+  }
+  if (auth.isSuspended) {
+    return NextResponse.json(
+      { error: 'Forbidden', message: '이용이 정지된 계정입니다. 관리자에게 문의해 주세요.' },
+      { status: 403 }
     );
   }
 

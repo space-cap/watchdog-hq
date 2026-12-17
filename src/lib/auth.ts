@@ -77,10 +77,14 @@ export const authOptions: NextAuthOptions = {
             throw new Error('비밀번호가 일치하지 않습니다.');
           }
 
-          // Fetch user subscription tier
-          const subs = await queryDB<any>('SELECT plan_tier FROM subscriptions WHERE user_id = $1', [
-            user.id,
-          ]);
+          // Fetch user subscription tier & status
+          const subs = await queryDB<any>(
+            'SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1',
+            [user.id]
+          );
+          if (subs && subs[0]?.status === 'suspended') {
+            throw new Error('이용이 정지된 계정입니다. 관리자에게 문의해 주세요.');
+          }
           const planTier = subs && subs[0] ? subs[0].plan_tier : 'Free';
 
           return {
@@ -122,9 +126,12 @@ export const authOptions: NextAuthOptions = {
           }
           if (userId) {
             const subs = await queryDB<any>(
-              'SELECT plan_tier FROM subscriptions WHERE user_id = $1',
+              'SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1',
               [userId]
             );
+            if (subs && subs[0]?.status === 'suspended') {
+              return '/login?error=SuspendedAccount';
+            }
             (user as any).planTier = subs && subs[0] ? subs[0].plan_tier : 'Free';
           }
           user.id = userId;

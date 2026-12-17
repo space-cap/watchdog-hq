@@ -5,7 +5,14 @@ import { queryDB } from '@/lib/db';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, email, password } = body;
+    const { name, email, password, agreedToTerms } = body;
+
+    if (!agreedToTerms) {
+      return NextResponse.json(
+        { error: 'Bad Request', message: '이용약관 및 개인정보처리방침에 동의해 주세요.' },
+        { status: 400 }
+      );
+    }
 
     if (!email || !password) {
       return NextResponse.json(

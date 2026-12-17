@@ -16,9 +16,16 @@ export async function GET(request: NextRequest) {
   try {
     let dbRows: any[] = [];
     try {
-      dbRows = (await queryDB<any>(
-        'SELECT id, name, url, interval_seconds, timeout_seconds FROM health_targets WHERE is_active = true ORDER BY created_at DESC'
-      )) || [];
+      dbRows =
+        (await queryDB<any>(
+          `SELECT t.id, t.name, t.url, t.interval_seconds, t.timeout_seconds
+           FROM health_targets t
+           LEFT JOIN subscriptions s ON s.user_id = t.user_id
+           WHERE t.is_active = $1
+             AND (s.status IS NULL OR s.status <> 'suspended')
+           ORDER BY t.created_at DESC`,
+          [true]
+        )) || [];
     } catch {
       dbRows = [];
     }

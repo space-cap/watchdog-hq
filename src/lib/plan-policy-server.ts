@@ -93,3 +93,24 @@ export async function getLivePlanPolicy(
   const policies = await getAllPlanPolicies();
   return getPlanPolicy(planTier, false, policies);
 }
+
+export async function getUserSubscriptionState(userId?: string | null): Promise<{
+  planTier: string;
+  status: string;
+}> {
+  if (!userId) {
+    return { planTier: 'Free', status: 'active' };
+  }
+  try {
+    const subs = await queryDB<{ plan_tier: string; status: string }>(
+      'SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1',
+      [userId]
+    );
+    return {
+      planTier: subs[0]?.plan_tier || 'Free',
+      status: subs[0]?.status || 'active',
+    };
+  } catch {
+    return { planTier: 'Free', status: 'active' };
+  }
+}

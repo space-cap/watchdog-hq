@@ -10,6 +10,7 @@ interface MobileMenuProps {
   onClose: () => void;
   session: any;
   isAdmin: boolean;
+  showServerTab?: boolean;
   activeTab: string;
   setActiveTab: (tab: 'health-tab' | 'server-tab') => void;
   onOpenRegister: () => void;
@@ -21,6 +22,7 @@ export function MobileMenu({
   onClose,
   session,
   isAdmin,
+  showServerTab = false,
   activeTab,
   setActiveTab,
   onOpenRegister,
@@ -96,18 +98,20 @@ export function MobileMenu({
               <Radio size={16} />
               서비스 API 헬스체크
             </button>
-            <button
-              onClick={() => { setActiveTab('server-tab'); onClose(); }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold transition-colors ${
-                activeTab === 'server-tab'
-                  ? 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/10 dark:text-cyan-300'
-                  : 'hover:bg-slate-100 dark:hover:bg-white/5'
-              }`}
-              style={{ color: activeTab === 'server-tab' ? undefined : 'var(--text-sub)' }}
-            >
-              <Monitor size={16} />
-              서버 자원 모니터링
-            </button>
+            {showServerTab && (
+              <button
+                onClick={() => { setActiveTab('server-tab'); onClose(); }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold transition-colors ${
+                  activeTab === 'server-tab'
+                    ? 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/10 dark:text-cyan-300'
+                    : 'hover:bg-slate-100 dark:hover:bg-white/5'
+                }`}
+                style={{ color: activeTab === 'server-tab' ? undefined : 'var(--text-sub)' }}
+              >
+                <Monitor size={16} />
+                서버 자원 모니터링
+              </button>
+            )}
           </div>
         )}
 

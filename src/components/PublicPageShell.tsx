@@ -93,6 +93,12 @@ export function PublicPageShell({ children }: PublicPageShellProps) {
           <Link href="/alternatives/uptimerobot" className="hover:text-zinc-900 dark:hover:text-zinc-200">
             UptimeRobot 대안 비교
           </Link>
+          <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+            이용약관
+          </Link>
+          <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-zinc-200">
+            개인정보처리방침
+          </Link>
         </div>
       </footer>
     </div>

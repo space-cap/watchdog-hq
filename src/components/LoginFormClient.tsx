@@ -10,14 +10,19 @@ import { BrandLogo } from '@/components/BrandLogo';
 interface LoginFormClientProps {
   hasGoogle: boolean;
   hasGithub: boolean;
+  initialError?: string | null;
 }
 
-export function LoginFormClient({ hasGoogle, hasGithub }: LoginFormClientProps) {
+export function LoginFormClient({
+  hasGoogle,
+  hasGithub,
+  initialError = null,
+}: LoginFormClientProps) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   const hasAnySocial = hasGoogle || hasGithub;
 

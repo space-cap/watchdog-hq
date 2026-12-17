@@ -6,7 +6,7 @@ import { DashboardClient } from '@/components/DashboardClient';
 import { LandingHero } from '@/components/LandingHero';
 import { JsonLd } from '@/components/JsonLd';
 import { queryDB } from '@/lib/db';
-import { getAllPlanPolicies } from '@/lib/plan-policy-server';
+import { getAllPlanPolicies, getUserSubscriptionState } from '@/lib/plan-policy-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,18 +23,13 @@ export default async function HomePage() {
   const initialHasSession = !!session?.user;
   const initialIsAdmin = sessionToken === AUTH_TOKEN;
   let initialPlanTier = (session?.user as any)?.planTier || 'Free';
+  let initialSuspended = false;
 
   const userId = (session?.user as any)?.id;
   if (userId) {
-    try {
-      const subs = await queryDB<{ plan_tier: string }>(
-        'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
-        [userId]
-      );
-      if (subs[0]?.plan_tier) initialPlanTier = subs[0].plan_tier;
-    } catch {
-      // Fallback to session planTier
-    }
+    const subState = await getUserSubscriptionState(String(userId));
+    initialPlanTier = subState.planTier;
+    initialSuspended = subState.status === 'suspended';
   }
 
   const initialUserName =
@@ -47,6 +42,7 @@ export default async function HomePage() {
         initialHasSession={initialHasSession}
         initialIsAdmin={initialIsAdmin}
         initialPlanTier={initialPlanTier}
+        initialSuspended={initialSuspended}
         initialPlanPolicies={planPolicies}
         initialUserName={initialUserName}
         landingSlot={<LandingHero policies={planPolicies} />}

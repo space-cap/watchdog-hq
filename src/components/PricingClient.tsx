@@ -11,9 +11,11 @@ import {
   CheckCircle2,
   X,
   Gauge,
+  Mail,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { SUPPORT_EMAIL } from '@/lib/site-config';
 import {
   DEFAULT_PLAN_POLICIES,
   normalizePlanKey,
@@ -499,7 +501,18 @@ export function PricingClient({
                 입니다.
               </p>
               <p className="text-zinc-600 dark:text-zinc-400">
-                사전 업그레이드 또는 팀 도입을 원하시면 아래 요청 정보를 복사해 운영팀에 전달해 주세요. 관리자 승인 즉시 요금제가 상향 적용됩니다.
+                사전 업그레이드 또는 팀 도입을 원하시면 아래 정보를{' '}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                    `[watchdog] ${selectedPlan.title} 플랜 업그레이드 신청`
+                  )}&body=${encodeURIComponent(
+                    `계정 이메일: ${viewer.email || ''}\n현재 요금제: ${viewer.planTier}\n희망 요금제: ${selectedPlan.title} (${selectedPlan.price}${selectedPlan.unit})`
+                  )}`}
+                  className="font-mono font-bold underline text-emerald-600 dark:text-emerald-400"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+                로 전달해 주세요. 운영팀 확인 즉시 플랜을 상향해 드립니다.
               </p>
             </div>
 
@@ -507,6 +520,7 @@ export function PricingClient({
               className="p-3 rounded-lg border font-mono text-[11px] space-y-1 text-zinc-700 dark:text-zinc-300"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
+              <div>• 문의처: {SUPPORT_EMAIL}</div>
               <div>• 계정 이메일: {viewer.email}</div>
               <div>• 현재 요금제: {viewer.planTier}</div>
               <div>
@@ -515,7 +529,18 @@ export function PricingClient({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                  `[watchdog] ${selectedPlan.title} 플랜 업그레이드 신청`
+                )}&body=${encodeURIComponent(
+                  `계정 이메일: ${viewer.email || ''}\n현재 요금제: ${viewer.planTier}\n희망 요금제: ${selectedPlan.title} (${selectedPlan.price}${selectedPlan.unit})`
+                )}`}
+                className="btn-secondary py-2 px-3 text-xs"
+              >
+                <Mail size={13} />
+                <span>이메일 문의</span>
+              </a>
               <button
                 type="button"
                 onClick={handleCopyRequest}
