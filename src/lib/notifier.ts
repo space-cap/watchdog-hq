@@ -1,11 +1,18 @@
 import crypto from 'crypto';
-import { DB_TYPE, pool, queryDB, memoryStore } from './db';
+import { DB_TYPE, pool, queryDB } from './db';
 import { getLivePlanPolicy } from './plan-policy-server';
 
-const SOLAPI_API_KEY = process.env.SOLAPI_API_KEY || '';
-const SOLAPI_API_SECRET = process.env.SOLAPI_API_SECRET || '';
-const SOLAPI_SENDER_PHONE = process.env.SOLAPI_SENDER_PHONE || '';
-const SOLAPI_ALIMTALK_PFID = process.env.SOLAPI_ALIMTALK_PFID || '';
+function getSolapiConfig() {
+  const rawPfid = process.env.SOLAPI_ALIMTALK_PFID?.trim() || '';
+  return {
+    apiKey: process.env.SOLAPI_API_KEY?.trim() || '',
+    apiSecret: process.env.SOLAPI_API_SECRET?.trim() || '',
+    senderPhone: process.env.SOLAPI_SENDER_PHONE?.trim() || '',
+    alimtalkPfid: rawPfid.startsWith('your-') ? '' : rawPfid,
+    apiUrl: process.env.SOLAPI_API_URL?.trim() || 'https://api.solapi.com/messages/v4/send',
+    relaySecret: process.env.SOLAPI_RELAY_SECRET?.trim() || '',
+  };
+}
 
 interface SendResult {
   ok: boolean;
@@ -179,59 +186,144 @@ export async function sendDiscordNotification(
 /**
  * Helper to generate Solapi HMAC-SHA256 Authorization Header
  */
-function getSolapiAuthHeader(): string | null {
-  if (!SOLAPI_API_KEY || !SOLAPI_API_SECRET) return null;
+function getSolapiAuthHeader(apiKey: string, apiSecret: string): string | null {
+  if (!apiKey || !apiSecret) return null;
 
   const date = new Date().toISOString();
   const salt = crypto.randomBytes(16).toString('hex');
   const signature = crypto
-    .createHmac('sha256', SOLAPI_API_SECRET)
+    .createHmac('sha256', apiSecret)
     .update(date + salt)
     .digest('hex');
 
-  return `HMAC-SHA256 apiKey=${SOLAPI_API_KEY}, date=${date}, salt=${salt}, signature=${signature}`;
+  return `HMAC-SHA256 apiKey=${apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
 }
 
-async function sendSolapiWithResult(
+/**
+ * EUC-KR 기준 문자(SMS) 바이트 길이를 계산합니다. (ASCII 1바이트, 한글/기타 2바이트)
+ */
+export function getEucKrByteLength(text: string): number {
+  let bytes = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    bytes += code <= 0x7f ? 1 : 2;
+  }
+  return bytes;
+}
+
+/**
+ * 90바이트 SMS 단문 한도를 넘지 않도록 문자열을 안전하게 축약합니다.
+ */
+function truncateToEucKrBytes(text: string, maxBytes: number): string {
+  if (getEucKrByteLength(text) <= maxBytes) return text;
+
+  const ellipsis = '..';
+  const budget = Math.max(0, maxBytes - ellipsis.length);
+  let used = 0;
+  let out = '';
+
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    // 이모지 등 4바이트 문자는 국내 SMS 게이트웨이 호환을 위해 제외
+    if (code > 0xffff) continue;
+    const chBytes = code <= 0x7f ? 1 : 2;
+    if (used + chBytes > budget) break;
+    out += ch;
+    used += chBytes;
+  }
+
+  return `${out}${ellipsis}`;
+}
+
+function formatKstTime(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+/**
+ * 90바이트 이하 SMS 단문 규격의 장애/복구/테스트 메시지를 생성합니다.
+ */
+export function buildCompactSmsText(
+  targetName: string,
+  isOnline: boolean,
+  statusCode: number,
+  options?: { isTest?: boolean }
+): string {
+  const kstTime = formatKstTime();
+  if (options?.isTest) {
+    return `[watchdog] 테스트 알림 정상 수신 (${kstTime})`;
+  }
+
+  const prefix = '[watchdog] ';
+  const actionLabel = isOnline ? '복구' : '장애';
+  const codeLabel = statusCode > 0 ? String(statusCode) : '연결실패';
+  const suffix = ` ${actionLabel}(${codeLabel}) ${kstTime}`;
+  const maxNameBytes = Math.max(8, 90 - getEucKrByteLength(prefix) - getEucKrByteLength(suffix));
+  const cleanName = targetName.replace(/[\r\n]+/g, ' ').trim() || '서비스';
+  const shortName = truncateToEucKrBytes(cleanName, maxNameBytes);
+
+  return `${prefix}${shortName}${suffix}`;
+}
+
+export async function sendSolapiWithResult(
   toPhone: string,
   targetName: string,
   isOnline: boolean,
   statusCode: number,
-  errorMsg?: string
+  errorMsg?: string,
+  options?: { isTest?: boolean }
 ): Promise<SendResult> {
-  const authHeader = getSolapiAuthHeader();
-  if (!authHeader || !SOLAPI_SENDER_PHONE) {
+  const cfg = getSolapiConfig();
+  const authHeader = getSolapiAuthHeader(cfg.apiKey, cfg.apiSecret);
+  if (!authHeader || !cfg.senderPhone) {
     console.log(`[Notifier] Solapi API credentials not configured. Skipping SMS/Kakao to ${toPhone}`);
     return { ok: false, errorMessage: 'Solapi API credentials not configured' };
   }
 
   const cleanPhone = toPhone.replace(/[^0-9]/g, '');
-  const statusStr = isOnline ? '정상 복구' : '접속 장애 발생';
-  const text = `[watchdog 알림]\n\n등록하신 '${targetName}' 서비스의 상태가 [${statusStr}]되었습니다.\n\n- 상태코드: ${statusCode}\n- 발생시각: ${new Date().toLocaleTimeString()}\n${errorMsg ? `- 원인: ${errorMsg}` : ''}`;
+  const cleanSender = cfg.senderPhone.replace(/[^0-9]/g, '');
+  const isKakaoMode = Boolean(cfg.alimtalkPfid);
+
+  const text = isKakaoMode
+    ? `[watchdog 알림]\n\n등록하신 '${targetName}' 서비스의 상태가 [${
+        isOnline ? '정상 복구' : '접속 장애 발생'
+      }]되었습니다.\n\n- 상태코드: ${statusCode}\n- 발생시각: ${formatKstTime()} KST\n${
+        errorMsg ? `- 원인: ${errorMsg}` : ''
+      }`
+    : buildCompactSmsText(targetName, isOnline, statusCode, options);
 
   try {
-    const payload: any = {
-      message: {
-        to: cleanPhone,
-        from: SOLAPI_SENDER_PHONE.replace(/[^0-9]/g, ''),
-        text,
-      },
+    const message: Record<string, unknown> = {
+      to: cleanPhone,
+      from: cleanSender,
+      text,
     };
 
-    // If Kakao PFID is provided, attach Kakao Alimtalk options
-    if (SOLAPI_ALIMTALK_PFID) {
-      payload.message.kakaoOptions = {
-        pfId: SOLAPI_ALIMTALK_PFID,
+    if (isKakaoMode) {
+      message.kakaoOptions = {
+        pfId: cfg.alimtalkPfid,
       };
+    } else {
+      // 90바이트 이하 단문 SMS로 명시하여 의도치 않은 LMS 과금 방지
+      message.type = 'SMS';
     }
 
-    const res = await fetch('https://api.solapi.com/messages/v4/send', {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: authHeader,
+    };
+    if (cfg.relaySecret) {
+      headers['X-Relay-Secret'] = cfg.relaySecret;
+    }
+
+    const res = await fetch(cfg.apiUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeader,
-      },
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify({ message }),
     });
 
     const data = await res.json().catch(() => ({}));
@@ -388,17 +480,17 @@ export async function dispatchAlerts(
     }`
   );
 
-  let channels: any[] = [];
+  let channels: Array<{ channel_type: string; destination: string }> = [];
 
   // Query channels from DB (boolean param works on both PostgreSQL and SQLite)
   try {
     if (userId) {
-      channels = await queryDB(
+      channels = await queryDB<{ channel_type: string; destination: string }>(
         'SELECT channel_type, destination FROM alert_channels WHERE user_id = $1 AND is_verified = $2',
         [userId, true]
       );
     } else {
-      channels = await queryDB(
+      channels = await queryDB<{ channel_type: string; destination: string }>(
         'SELECT channel_type, destination FROM alert_channels WHERE is_verified = $1',
         [true]
       );

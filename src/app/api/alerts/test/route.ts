@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { queryDB } from '@/lib/db';
 import { getLivePlanPolicy, getUserSubscriptionState } from '@/lib/plan-policy-server';
 import {
   sendSlackNotification,
   sendDiscordNotification,
-  sendSolapiNotification,
+  sendSolapiWithResult,
 } from '@/lib/notifier';
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN || 'watchdog-secret-token';
 
 async function getAuthContext(request: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (session?.user && (session.user as any).id) {
-    const userId = String((session.user as any).id);
+  const sessionUserId = (session?.user as { id?: string } | undefined)?.id;
+  if (session?.user && sessionUserId) {
+    const userId = String(sessionUserId);
     const subState = await getUserSubscriptionState(userId);
     return {
       isAuthorized: true,
@@ -74,8 +74,9 @@ export async function POST(request: NextRequest) {
     }
 
     let success = false;
+    let detailError = '';
     const testTargetName = '테스트 서비스 (watchdog)';
-    const testTargetUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://watchdog-hq.vercel.app';
+    const testTargetUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://watchdog.pl3.kr';
 
     if (channel_type === 'slack') {
       success = await sendSlackNotification(
@@ -98,13 +99,16 @@ export async function POST(request: NextRequest) {
         '🎉 테스트 알림 발송 성공! watchdog 실시간 장애 알림 연동이 완료되었습니다.'
       );
     } else if (channel_type === 'kakao' || channel_type === 'sms') {
-      success = await sendSolapiNotification(
+      const result = await sendSolapiWithResult(
         destination,
         testTargetName,
         true,
         200,
-        '🎉 테스트 알림 발송 성공! watchdog 알림 연동이 완료되었습니다.'
+        undefined,
+        { isTest: true }
       );
+      success = result.ok;
+      detailError = result.errorMessage;
     }
 
     if (success) {
@@ -116,7 +120,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: 'Dispatch Failed',
-          message: '알림 발송에 실패했습니다. 수신 주소 또는 API 키 설정을 다시 확인해 주세요.',
+          message: detailError
+            ? `알림 발송에 실패했습니다: ${detailError}`
+            : '알림 발송에 실패했습니다. 수신 주소 또는 API 키 설정을 다시 확인해 주세요.',
         },
         { status: 500 }
       );

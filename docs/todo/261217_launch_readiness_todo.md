@@ -12,7 +12,7 @@
 | :---: | :--- | :---: | :---: | :--- |
 | **1** | 일반 유저 `서버 리소스` 탭 비노출 및 API 접근 제한 | P0 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **2** | `/pricing` 업그레이드 문의 창구 추가 | P0 | **완료** | 2026-12-17 반영 (`support@pl3.kr` Cloudflare 라우팅) |
-| **3** | 카카오 알림톡/SMS 실연동(`Solapi`) 및 `templateId` 보완 | P1 | **대기** | 키·채널·템플릿 승인 후 코드 매핑 |
+| **3** | 솔라피(Solapi) SMS 실연동 및 고정 IP 중계 | P1 | **완료** | 2026-12-17 반영 (`sms-relay.pl3.kr` 경유 SMS `2000` 정상 접수 확인; 알림톡 PFID는 추후 선택) |
 | **4** | 실전 장애 → 알림 수신 → 복구 End-to-End 모의 테스트 | P0 | **대기** | Slack 웹훅 실제 수신 및 `alert_logs` 확인 |
 | **5** | 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) 및 가입 동의 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **6** | 비밀번호 찾기(`/forgot-password`) 및 회원가입 봇 방어 | P1 | **완료** | 2026-12-17 반영 (`mail.pl3.kr` Resend 실발송 검증) |
@@ -32,11 +32,12 @@
 - [x] `src/lib/site-config.ts`에 `SUPPORT_EMAIL`(`NEXT_PUBLIC_SUPPORT_EMAIL`) 추가 및 `src/components/PricingClient.tsx` 모달에 문의 이메일 · `이메일 문의(mailto:)` 버튼 추가 (`e76eac4`)
 - [x] **운영 설정:** Cloudflare Email Routing(`support@pl3.kr`) 구성 및 `.env`/`.env.local` · Vercel `watchdog-hq` Production(`NEXT_PUBLIC_SUPPORT_EMAIL="support@pl3.kr"`) · `site-config.ts` 기본값 반영 및 실발송 테스트 완료 (HTTP 200)
 
-### 3. 카카오 알림톡 / SMS 실연동 (`Solapi`) 및 `templateId` 보완
-- [ ] 솔라피(Solapi) 콘솔에서 API Key / Secret 발급, 발신번호 등록 및 카카오 비즈니스 채널(PFID) 연동
-- [ ] 카카오 알림톡 템플릿(장애 발생 / 정상 복구) 검수 승인 및 `SOLAPI_ALIMTALK_TEMPLATE_ID` 확보
-- [ ] `src/lib/notifier.ts` `sendSolapiWithResult`의 `kakaoOptions`에 `templateId` 및 `variables` 매핑 보완 (필요 시 환경변수 미설정 상태 UI 사전 안내)
-- [ ] Vercel Production 환경변수(`SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER_PHONE`, `SOLAPI_ALIMTALK_PFID` 등) 실키 교체 및 1건 실발송 테스트
+### 3. 솔라피(Solapi) SMS 실연동 및 고정 IP 중계 *(완료)*
+- [x] 솔라피 콘솔에서 고정 IP(`140.245.64.172`) 등록 후 API Key / Secret 발급 및 발신번호(`SOLAPI_SENDER_PHONE`) 사전등록 완료
+- [x] Oracle VM(`140.245.64.172`) Nginx 리버스 프록시(`sms-relay.pl3.kr`, `X-Relay-Secret` 검증) 구성 및 `403`/`404` 보안 검증 완료
+- [x] `src/lib/notifier.ts` 고정 IP 중계(`SOLAPI_API_URL`, `SOLAPI_RELAY_SECRET`), EUC-KR 90바이트 이하 SMS 단문 포맷 및 `/api/alerts/test` 상세 오류 반환 반영
+- [x] Vercel Production & `.env.local` 환경변수 동기화 및 `sms-relay.pl3.kr` 경유 실발송 테스트 완료 (HTTP 200, Solapi `statusCode: 2000`)
+- [ ] *(선택 확장)* 추후 카카오 알림톡 병행 필요 시 비즈니스 채널(PFID) 연동 및 `templateId` 매핑 추가
 
 ### 4. 실전 장애 → 알림 수신 → 복구 End-to-End 모의 테스트
 - [ ] 테스트용 헬스체크 대상 등록 (또는 임시 테스트 서버 중단)

@@ -107,7 +107,8 @@
 
 ---
 
-## 4. 주의 및 확인 필요 사항
-- **발신번호 표기 형식:** `SOLAPI_SENDER_PHONE` 및 수신 번호는 코드 내부에서 하이픈(`-`)을 제거(`01050648014`)하여 솔라피에 전달한다.
-- **요금제 한도 (`plan_policies`):** 현재 `Free` 플랜은 SMS/알림톡 미지원, `Starter`(월 50건) / `Business`(월 300건) 및 관리자 계정은 허용된다. 테스트 시 계정의 플랜 등급(또는 관리자 권한)을 확인한다.
-- **DNS 전파:** Cloudflare에 `sms-relay.pl3.kr` A 레코드를 추가한 직후부터 Vercel 실발송 테스트가 가능하다.
+## 5. 실행 및 검증 결과 (2026-12-17)
+
+- [x] **Phase 1 완료:** Cloudflare DNS(`sms-relay.pl3.kr` → `140.245.64.172`) 및 Oracle VM Nginx 리버스 프록시(`/etc/nginx/sites-available/sms-relay.pl3.kr`) 적용 완료 (`GET /` → `404`, 시크릿 미포함 `POST` → `403`, 시크릿 포함 `POST` → Solapi 전달 확인)
+- [x] **Phase 2 완료:** `src/lib/notifier.ts` (`SOLAPI_API_URL`, `SOLAPI_RELAY_SECRET`, EUC-KR 90바이트 이하 `type: 'SMS'` 단문 포맷, KST 시각 표기) 및 `src/app/api/alerts/test/route.ts` 상세 오류 반환 구현
+- [x] **Phase 3 완료:** `.env.local` 및 Vercel `watchdog-hq` Production 환경변수 6종 동기화, `eslint`/`tsc --noEmit`/`next build` 통과, `https://sms-relay.pl3.kr/messages/v4/send` 경유 SMS 실발송 성공 (HTTP 200, Solapi `statusCode: 2000`)
