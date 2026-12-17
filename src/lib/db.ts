@@ -5,16 +5,31 @@ import { createClient, Client as LibSqlClient } from '@libsql/client';
 export const DB_TYPE = (process.env.DATABASE_TYPE || (process.env.NODE_ENV === 'production' ? 'postgres' : 'sqlite')).toLowerCase();
 
 // PostgreSQL Connection Pool (Used in production or when DATABASE_TYPE=postgres)
-const connectionString = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_vpI7DBm0oRew@ep-young-breeze-aoz29ou7.c-2.ap-southeast-1.aws.neon.tech:5432/watchdogdb?sslmode=require';
+const connectionString = process.env.DATABASE_URL?.trim() || '';
 const isSslDisabled = connectionString.includes('sslmode=disable');
 
-export const pool = new Pool({
-  connectionString,
-  ssl: isSslDisabled ? false : { rejectUnauthorized: false },
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
-});
+if (DB_TYPE === 'postgres' && !connectionString && process.env.NEXT_PHASE !== 'phase-production-build') {
+  console.error('[DB] DATABASE_URL environment variable is not configured.');
+}
+
+export const pool = new Pool(
+  connectionString
+    ? {
+        connectionString,
+        ssl: isSslDisabled ? false : { rejectUnauthorized: false },
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000,
+      }
+    : {
+        // DATABASE_URL 미설정 시 외부 구형 DB로 폴백하지 않도록 안전한 기본 풀 설정
+        host: '127.0.0.1',
+        port: 5432,
+        database: 'watchdogdb',
+        max: 1,
+        connectionTimeoutMillis: 2000,
+      }
+);
 
 // SQLite Client (Used in development to prevent Cloud PG rate limits)
 let sqliteClient: LibSqlClient | null = null;
@@ -371,6 +386,10 @@ export async function queryDB<T>(text: string, params: any[] = []): Promise<T[]>
   }
 
   // 2. PostgreSQL Driver Mode (Production)
+  if (!connectionString) {
+    console.error('PostgreSQL query error: DATABASE_URL is not configured.');
+    return [] as T[];
+  }
   try {
     const res = await pool.query(text, params);
     return res.rows;

@@ -7,11 +7,20 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const connectionString = process.env.DATABASE_URL || "postgresql://neondb_owner:npg_vpI7DBm0oRew@ep-young-breeze-aoz29ou7.c-2.ap-southeast-1.aws.neon.tech:5432/watchdogdb?sslmode=require";
+const connectionString = process.env.DATABASE_URL?.trim();
+
+if (!connectionString) {
+  console.error('[Migration] DATABASE_URL environment variable is required.');
+  process.exit(1);
+}
 
 async function runMigration() {
-  console.log('[Migration] Connecting to Neon PostgreSQL database...');
-  const client = new Client({ connectionString });
+  console.log('[Migration] Connecting to PostgreSQL database...');
+  const isSslDisabled = connectionString.includes('sslmode=disable');
+  const client = new Client({
+    connectionString,
+    ssl: isSslDisabled ? false : { rejectUnauthorized: false },
+  });
 
   try {
     await client.connect();

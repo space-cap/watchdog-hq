@@ -1,9 +1,12 @@
 import pkg from 'pg';
 const { Client } = pkg;
 
-const connectionString =
-  process.env.DATABASE_URL ||
-  'postgresql://neondb_owner:npg_vpI7DBm0oRew@ep-young-breeze-aoz29ou7.c-2.ap-southeast-1.aws.neon.tech:5432/watchdogdb?sslmode=require';
+const connectionString = process.env.DATABASE_URL?.trim();
+
+if (!connectionString) {
+  console.error('[Partitions] DATABASE_URL environment variable is required.');
+  process.exit(1);
+}
 
 const MONTHS_AHEAD = Math.max(1, parseInt(process.env.PARTITION_MONTHS_AHEAD || '6', 10));
 const RETENTION_MONTHS = Math.max(1, parseInt(process.env.PARTITION_RETENTION_MONTHS || '3', 10));
