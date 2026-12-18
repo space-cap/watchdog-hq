@@ -1,8 +1,8 @@
-# [할일 체크리스트] watchdog 정식 서비스 오픈 전 8가지 보완 사항
+# [할일 체크리스트] watchdog 정식 서비스 런칭 · 운영 점검 체크리스트
 
-- **작성일:** 2026-12-17
+- **최초 작성일:** 2026-12-17 (최근 갱신: 2026-12-18)
 - **대상:** `watchdog-hq` (`https://watchdog.pl3.kr`), `go-watchdog` (`140.245.64.172`), Oracle PostgreSQL (`134.185.117.166`)
-- **목적:** 베타 오픈 이후 불특정 다수 대상 정식 공개·유료 SaaS 런칭 전에 누락되거나 확인이 필요한 8가지 항목을 체크리스트로 관리한다.
+- **목적:** 정식 공개·유료 SaaS 런칭 전후로 완료된 항목과 남은 보안·결제·SEO·운영 점검 항목 및 오픈 이후 고도화 백로그를 통합 관리한다.
 
 ---
 
@@ -13,13 +13,16 @@
 | **1** | 일반 유저 `서버 리소스` 탭 비노출 및 API 접근 제한 | P0 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **2** | `/pricing` 업그레이드 문의 창구 추가 | P0 | **완료** | 2026-12-17 반영 (`support@pl3.kr` Cloudflare 라우팅) |
 | **3** | 솔라피(Solapi) SMS 실연동 및 고정 IP 중계 | P1 | **완료** | 2026-12-17 반영 (`sms-relay.pl3.kr` 경유 SMS `2000` 정상 접수 확인; 알림톡 PFID는 추후 선택) |
-| **4** | 실전 장애 → 알림 수신 → 복구 End-to-End 모의 테스트 | P0 | **대기** | Slack 웹훅 실제 수신 및 `alert_logs` 확인 |
+| **4** | 실전 장애 → 알림 수신(Slack·SMS) → 복구 End-to-End 모의 테스트 | P0 | **대기** | Slack 웹훅 · 솔라피 SMS 실수신 및 `alert_logs` 확인 |
 | **5** | 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) 및 가입 동의 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **6** | 비밀번호 찾기(`/forgot-password`) 및 회원가입 봇 방어 | P1 | **완료** | 2026-12-17 반영 (`mail.pl3.kr` Resend 실발송 검증) |
 | **7** | `suspended`(계정 정지) 로그인 · API · Go Checker 차단 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **8** | Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 | P0 | **완료** | 2026-12-17 확인 (Google 프로덕션 단계 · DB 실가입 확인) |
 | **9** | 상용 런칭 사업자 정보(푸터 · 약관 · PG 심사) 실값 반영 | P1 | **진행중** | `SiteFooter` · `BUSINESS_INFO` 구조 반영 완료, Vercel 실값 입력 대기 |
 | **10** | 토스페이먼츠 기간제 단건 결제 및 원화(KRW) 전환 | P1 | **진행중** | SDK v2 · 결제 API · Oracle DB · 테스트 키 반영 완료, 테스트 결제 1회 및 라이브 키 전환 대기 |
+| **11** | 구 Neon DB 콘솔 정리(프로젝트 삭제 또는 비밀번호 폐기) | P1 | **대기** | 코드·스크립트 제거 완료(`570b60b`), 콘솔 정리 권장 |
+| **12** | 관리자 포털(`/ops/...`) 최종 보안 동작 검증 | P1 | **대기** | 404 격리, 2차 PIN 차단, 감사 로그, `noindex` 실확인 |
+| **13** | 검색엔진(SEO/GEO) 등록 및 크롤링 실측 | P2 | **대기** | Google Search Console · 네이버 서치어드바이저 `sitemap.xml` 제출 |
 
 ---
 
@@ -40,10 +43,10 @@
 - [x] Vercel Production & `.env.local` 환경변수 동기화 및 `sms-relay.pl3.kr` 경유 실발송 테스트 완료 (HTTP 200, Solapi `statusCode: 2000`)
 - [ ] *(선택 확장)* 추후 카카오 알림톡 병행 필요 시 비즈니스 채널(PFID) 연동 및 `templateId` 매핑 추가
 
-### 4. 실전 장애 → 알림 수신 → 복구 End-to-End 모의 테스트
+### 4. 실전 장애 → 알림 수신(Slack·SMS) → 복구 End-to-End 모의 테스트
 - [ ] 테스트용 헬스체크 대상 등록 (또는 임시 테스트 서버 중단)
-- [ ] `fail_threshold` 횟수만큼 연속 실패 후 대시보드 `OFFLINE` 표시 및 Slack 웹훅 실제 장애 경보 수신 확인
-- [ ] 테스트 대상 복구 후 `ONLINE` 복귀 및 Slack 복구(`RECOVERED`) 알림 수신 확인
+- [ ] `fail_threshold` 횟수만큼 연속 실패 후 대시보드 `OFFLINE` 표시 및 Slack 웹훅 · 솔라피 SMS 실제 장애 경보 수신 확인
+- [ ] 테스트 대상 복구 후 `ONLINE` 복귀 및 Slack · SMS 복구(`RECOVERED`) 알림 수신 확인
 - [ ] 대시보드 `알림 이력` 모달 및 DB `alert_logs`에 성공 로그 적재 확인
 
 ### 5. 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) 및 가입 동의 *(완료)*
@@ -80,3 +83,27 @@
 - [x] `.env.local` 및 Vercel `watchdog-hq` Production에 토스 테스트 키(`NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`, `TOSS_SECURITY_KEY`) 등록 및 `confirm` API 인증 확인
 - [ ] **브라우저 테스트 결제 1회 확인:** `/pricing`에서 테스트 카드로 결제 완료 → `/billing/success` → DB `subscriptions` 등급/만료일 갱신 및 `/settings` 영수증 확인
 - [ ] **상용 전환 시:** PG 심사 완료 후 토스페이먼츠 라이브 키(`live_ck_...` / `live_sk_...`)로 교체 및 재배포
+
+### 11. 구 Neon DB 콘솔 정리 *(코드 제거 완료 · 콘솔 작업 대기)*
+- [x] `src/lib/db.ts`, `scripts/*.mjs` 4종, `.env.example`·`.env.local` 내 하드코딩된 Neon DB 접속 정보 제거 (`570b60b`)
+- [ ] **콘솔 작업:** 과거 Git 커밋 이력에 구 접속 문자열이 남아 있으므로 Neon 콘솔에서 구 프로젝트 삭제 또는 비밀번호 폐기
+
+### 12. 관리자 포털(`/ops/...`) 최종 보안 동작 검증
+- [ ] 잘못된 슬러그(`/admin`, `/ops/wrong-key`) 접속 시 `404 Not Found` 반환 확인
+- [ ] 비로그인 또는 일반 유저(`role = 'user'`)가 정확한 `ADMIN_PORTAL_KEY`로 접근해도 `404 Not Found` 반환 확인
+- [ ] 관리자 계정이라도 2차 PIN 인증 전 `/api/ops/*` 호출 차단(`401`/`404`) 확인
+- [ ] 요금제 변경·타겟 비활성화·파티션 동기화 실행 시 `admin_audit_logs` 적재 및 `noindex, nofollow` 확인
+
+### 13. 검색엔진(SEO/GEO) 등록 및 크롤링 실측
+- [ ] `https://watchdog.pl3.kr` 기준 Google Search Console 및 네이버 서치어드바이저 소유 확인 후 `sitemap.xml` 제출
+- [ ] `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/opengraph-image` 응답 및 Google Rich Results (`SoftwareApplication`, `FAQPage` KRW 기준) 검증
+
+---
+
+## 정식 오픈 이후 고도화 백로그 (Phase 4 / 선택)
+
+- [ ] **관리자(`/ops`) 결제 내역 · 원클릭 환불 탭:** 전체 `payment_orders` 매출 조회 및 토스페이먼츠 취소 API 연동
+- [ ] **카카오 알림톡 병행 연동:** 카카오 비즈니스 채널(PFID) 및 장애·복구 템플릿 검수 후 `SOLAPI_ALIMTALK_PFID` · `templateId` 매핑
+- [ ] **고객용 공개 상태 페이지 (`/status/[slug]`):** 외부 공유용 가동률 페이지 및 `Powered by watchdog` 바이럴 링크 제공
+- [ ] **서버 리소스 탭(`AgentMonitorTab`) 멀티테넌트 분리:** 고객별 에이전트 키 발급 및 CPU·RAM·Disk 모니터링 개방
+- [ ] **월 자동 정기결제(빌링키):** 단건 결제 운영 안정화 및 PG 정기과금 심사 후 선택 확장
