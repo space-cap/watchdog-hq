@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { DB_TYPE, pool, queryDB } from './db';
-import { getLivePlanPolicy } from './plan-policy-server';
+import { getLivePlanPolicy, getUserSubscriptionState } from './plan-policy-server';
 
 function getSolapiConfig() {
   const rawPfid = process.env.SOLAPI_ALIMTALK_PFID?.trim() || '';
@@ -360,12 +360,8 @@ async function checkUserKakaoQuota(userId?: string): Promise<{ allowed: boolean;
   }
 
   try {
-    const subs = await queryDB<{ plan_tier: string }>(
-      'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
-      [userId]
-    );
-    const planTier = subs[0]?.plan_tier || 'Free';
-    const policy = await getLivePlanPolicy(planTier, false);
+    const subState = await getUserSubscriptionState(userId);
+    const policy = await getLivePlanPolicy(subState.planTier, false);
 
     if (!policy.allowKakaoAlert) {
       return {

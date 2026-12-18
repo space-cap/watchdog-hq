@@ -12,12 +12,16 @@ import {
   X,
   Gauge,
   Mail,
+  CreditCard,
+  Loader2,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { SUPPORT_EMAIL } from '@/lib/site-config';
 import {
+  calculateBillingAmountKrw,
   DEFAULT_PLAN_POLICIES,
+  formatKrw,
   normalizePlanKey,
   PlanKey,
   PlanPolicyMap,
@@ -37,8 +41,11 @@ interface PlanSpec {
   id: 'Free' | 'Starter' | 'Business';
   badge: string;
   title: string;
+  monthlyPriceKrw: number;
+  amountKrw: number;
   price: string;
   unit: string;
+  monthlyEquivalentText?: string;
   description: string;
   highlighted?: boolean;
   maxTargetsLabel: string;
@@ -54,18 +61,23 @@ function formatIntervalText(seconds: number): string {
   return `${seconds}초`;
 }
 
-function buildPlans(policies: PlanPolicyMap): PlanSpec[] {
+function buildPlans(policies: PlanPolicyMap, billingMonths: 1 | 12): PlanSpec[] {
   const free = policies.Free;
   const starter = policies.Starter;
   const business = policies.Business;
+
+  const starterAmount = calculateBillingAmountKrw(starter.monthlyPriceKrw, billingMonths);
+  const businessAmount = calculateBillingAmountKrw(business.monthlyPriceKrw, billingMonths);
 
   return [
     {
       id: 'Free',
       badge: 'DEVELOPER',
       title: free.displayName || 'Free',
-      price: '$0',
-      unit: '/ forever',
+      monthlyPriceKrw: 0,
+      amountKrw: 0,
+      price: '0원',
+      unit: '/ 평생 무료',
       description: '개인 사이트 및 사이드 프로젝트 가용성 모니터링',
       maxTargetsLabel: `${free.maxTargets}개`,
       minIntervalLabel: formatIntervalText(free.minIntervalSeconds),
@@ -87,8 +99,14 @@ function buildPlans(policies: PlanPolicyMap): PlanSpec[] {
       id: 'Starter',
       badge: 'MOST POPULAR',
       title: starter.displayName || 'Starter Team',
-      price: '$5',
-      unit: '/ month',
+      monthlyPriceKrw: starter.monthlyPriceKrw,
+      amountKrw: starterAmount,
+      price: formatKrw(starterAmount),
+      unit: billingMonths === 12 ? '/ 12개월 (VAT 포함)' : '/ 월 (VAT 포함)',
+      monthlyEquivalentText:
+        billingMonths === 12
+          ? `월 ${formatKrw(Math.round(starterAmount / 12))} 상당 (2개월 무료)`
+          : undefined,
       description: '실제 서비스 운영 중인 스타트업 및 소규모 팀',
       highlighted: true,
       maxTargetsLabel: `${starter.maxTargets}개`,
@@ -114,8 +132,14 @@ function buildPlans(policies: PlanPolicyMap): PlanSpec[] {
       id: 'Business',
       badge: 'PRODUCTION',
       title: business.displayName || 'Business',
-      price: '$20',
-      unit: '/ month',
+      monthlyPriceKrw: business.monthlyPriceKrw,
+      amountKrw: businessAmount,
+      price: formatKrw(businessAmount),
+      unit: billingMonths === 12 ? '/ 12개월 (VAT 포함)' : '/ 월 (VAT 포함)',
+      monthlyEquivalentText:
+        billingMonths === 12
+          ? `월 ${formatKrw(Math.round(businessAmount / 12))} 상당 (2개월 무료)`
+          : undefined,
       description: '중단 없는 가용성이 필수적인 프로덕션 비즈니스',
       maxTargetsLabel: `${business.maxTargets}개`,
       minIntervalLabel: formatIntervalText(business.minIntervalSeconds),
@@ -146,15 +170,84 @@ export function PricingClient({
   viewer: PricingViewerContext;
   policies?: PlanPolicyMap;
 }) {
-  const plans = buildPlans(policies);
+  const [billingMonths, setBillingMonths] = useState<1 | 12>(1);
+  const plans = buildPlans(policies, billingMonths);
   const currentTier = normalizePlanKey(viewer.planTier);
   const [selectedPlan, setSelectedPlan] = useState<PlanSpec | null>(null);
+  const [agreedTerms, setAgreedTerms] = useState(true);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const isTossEnabled = Boolean(process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY?.trim());
 
   const tierOrder: Record<PlanKey, number> = {
     Free: 0,
     Starter: 1,
     Business: 2,
+  };
+
+  const handleOpenPlanModal = (plan: PlanSpec) => {
+    setCopied(false);
+    setCheckoutError(null);
+    setAgreedTerms(true);
+    setSelectedPlan(plan);
+  };
+
+  const handleTossPayment = async () => {
+    if (!selectedPlan || selectedPlan.id === 'Free') return;
+    if (!agreedTerms) {
+      setCheckoutError('이용약관 및 환불 규정에 동의해 주세요.');
+      return;
+    }
+
+    setCheckoutError(null);
+    setIsCheckingOut(true);
+
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planKey: selectedPlan.id,
+          months: billingMonths,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || '결제 주문을 생성하지 못했습니다.');
+      }
+
+      const { loadTossPayments } = await import('@tosspayments/tosspayments-sdk');
+      const tossPayments = await loadTossPayments(data.clientKey);
+      const payment = tossPayments.payment({ customerKey: data.customerKey });
+
+      await payment.requestPayment({
+        method: 'CARD',
+        amount: {
+          currency: 'KRW',
+          value: Number(data.amount),
+        },
+        orderId: data.orderId,
+        orderName: data.orderName,
+        successUrl: `${window.location.origin}/billing/success`,
+        failUrl: `${window.location.origin}/billing/fail`,
+        customerEmail: data.customerEmail,
+        customerName: data.customerName,
+        card: {
+          useEscrow: false,
+          flowMode: 'DEFAULT',
+          useCardPoint: false,
+          useAppCardOnly: false,
+        },
+      });
+    } catch (err) {
+      const msg = (err as Error)?.message || '결제창을 여는 중 오류가 발생했습니다.';
+      if (!msg.includes('취소')) {
+        setCheckoutError(msg);
+      }
+      setIsCheckingOut(false);
+    }
   };
 
   const handleCopyRequest = async () => {
@@ -239,6 +332,46 @@ export function PricingClient({
           )}
         </div>
 
+        {/* Billing Duration Toggle (1개월 / 12개월 이용권) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="inline-flex items-center p-1 rounded-lg border text-xs font-mono"
+            style={{
+              backgroundColor: 'var(--bg-surface-elevated)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setBillingMonths(1)}
+              className={`px-3.5 py-1.5 rounded-md font-semibold transition-colors ${
+                billingMonths === 1
+                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              1개월 이용권
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingMonths(12)}
+              className={`px-3.5 py-1.5 rounded-md font-semibold transition-colors flex items-center gap-1.5 ${
+                billingMonths === 12
+                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <span>12개월 이용권</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                2개월 무료
+              </span>
+            </button>
+          </div>
+          <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+            기간제 단건 결제 · 자동 정기결제 없음 · 토스페이먼츠(카드/간편결제) 지원
+          </div>
+        </div>
+
         {/* 3 Plan Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {plans.map((plan) => {
@@ -279,11 +412,18 @@ export function PricingClient({
                     )}
                   </div>
 
-                  <div className="text-3xl font-bold font-mono mb-3" style={{ color: 'var(--text-primary)' }}>
-                    {plan.price}{' '}
-                    <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">
-                      {plan.unit}
-                    </span>
+                  <div className="mb-3">
+                    <div className="text-3xl font-bold font-mono" style={{ color: 'var(--text-primary)' }}>
+                      {plan.price}{' '}
+                      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">
+                        {plan.unit}
+                      </span>
+                    </div>
+                    {plan.monthlyEquivalentText && (
+                      <div className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+                        {plan.monthlyEquivalentText}
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
@@ -332,17 +472,23 @@ export function PricingClient({
                     >
                       {plan.id === 'Free' ? '무료로 시작' : `${plan.title} 시작하기`}
                     </Link>
-                  ) : isCurrent ? (
+                  ) : isCurrent && plan.id === 'Free' ? (
                     <Link href="/" className="btn-secondary w-full text-center text-xs opacity-75">
                       현재 사용 중인 플랜 (대시보드로)
                     </Link>
+                  ) : isCurrent && plan.id !== 'Free' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPlanModal(plan)}
+                      className="btn-secondary w-full text-center text-xs"
+                    >
+                      <CreditCard size={13} />
+                      <span>{billingMonths}개월 기간 연장 결제</span>
+                    </button>
                   ) : isUpgrade ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setCopied(false);
-                        setSelectedPlan(plan);
-                      }}
+                      onClick={() => handleOpenPlanModal(plan)}
                       className={`w-full text-center text-xs ${
                         plan.highlighted
                           ? 'btn-primary bg-emerald-500 hover:bg-emerald-400 text-black'
@@ -350,15 +496,16 @@ export function PricingClient({
                       }`}
                     >
                       <Sparkles size={13} />
-                      <span>{plan.title} 업그레이드 신청</span>
+                      <span>
+                        {isTossEnabled
+                          ? `${plan.title} 결제하기 (${plan.price})`
+                          : `${plan.title} 업그레이드 신청`}
+                      </span>
                     </button>
                   ) : isDowngrade ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setCopied(false);
-                        setSelectedPlan(plan);
-                      }}
+                      onClick={() => handleOpenPlanModal(plan)}
                       className="btn-secondary w-full text-center text-xs"
                     >
                       플랜 변경 안내 보기
@@ -397,9 +544,13 @@ export function PricingClient({
                   }}
                 >
                   <th className="py-3 px-5">항목</th>
-                  <th className="py-3 px-5">Free ($0)</th>
-                  <th className="py-3 px-5 text-emerald-600 dark:text-emerald-400">Starter ($5/월)</th>
-                  <th className="py-3 px-5">Business ($20/월)</th>
+                  <th className="py-3 px-5">Free (0원)</th>
+                  <th className="py-3 px-5 text-emerald-600 dark:text-emerald-400">
+                    Starter ({formatKrw(policies.Starter.monthlyPriceKrw)}/월)
+                  </th>
+                  <th className="py-3 px-5">
+                    Business ({formatKrw(policies.Business.monthlyPriceKrw)}/월)
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y font-mono" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -459,11 +610,11 @@ export function PricingClient({
         </section>
       </main>
 
-      {/* Upgrade Guide Modal */}
+      {/* Checkout / Upgrade Guide Modal */}
       {selectedPlan && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={() => setSelectedPlan(null)}
+          onClick={() => !isCheckingOut && setSelectedPlan(null)}
         >
           <div
             className="instrument-card w-full max-w-md p-6 space-y-4 shadow-2xl"
@@ -473,90 +624,181 @@ export function PricingClient({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">
-                  PLAN UPGRADE GUIDE
+                  {selectedPlan.id !== 'Free' && isTossEnabled ? 'TOSS PAYMENTS CHECKOUT' : 'PLAN UPGRADE GUIDE'}
                 </div>
                 <h3 className="text-lg font-bold mt-0.5" style={{ color: 'var(--text-primary)' }}>
-                  {selectedPlan.title} 플랜 전환 안내
+                  {selectedPlan.id !== 'Free' &&
+                  tierOrder[selectedPlan.id] >= tierOrder[currentTier] &&
+                  isTossEnabled
+                    ? `${selectedPlan.title} ${billingMonths}개월 이용권 결제`
+                    : `${selectedPlan.title} 플랜 전환 안내`}
                 </h3>
               </div>
               <button
                 type="button"
+                disabled={isCheckingOut}
                 onClick={() => setSelectedPlan(null)}
-                className="p-1 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                className="p-1 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-40"
                 aria-label="닫기"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div
-              className="p-3.5 rounded-lg border text-xs space-y-2 leading-relaxed"
-              style={{
-                backgroundColor: 'var(--bg-surface-elevated)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <p style={{ color: 'var(--text-primary)' }}>
-                현재 온라인 자동 결제(토스페이먼츠/포트원) 연동은 <strong>Phase 4 출시 예정</strong>
-                입니다.
-              </p>
-              <p className="text-zinc-600 dark:text-zinc-400">
-                사전 업그레이드 또는 팀 도입을 원하시면 아래 정보를{' '}
-                <a
-                  href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                    `[watchdog] ${selectedPlan.title} 플랜 업그레이드 신청`
-                  )}&body=${encodeURIComponent(
-                    `계정 이메일: ${viewer.email || ''}\n현재 요금제: ${viewer.planTier}\n희망 요금제: ${selectedPlan.title} (${selectedPlan.price}${selectedPlan.unit})`
-                  )}`}
-                  className="font-mono font-bold underline text-emerald-600 dark:text-emerald-400"
+            {selectedPlan.id !== 'Free' &&
+            tierOrder[selectedPlan.id] >= tierOrder[currentTier] &&
+            isTossEnabled ? (
+              <>
+                <div
+                  className="p-3.5 rounded-lg border font-mono text-xs space-y-1.5"
+                  style={{
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
                 >
-                  {SUPPORT_EMAIL}
-                </a>
-                로 전달해 주세요. 운영팀 확인 즉시 플랜을 상향해 드립니다.
-              </p>
-            </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-zinc-500">계정 이메일</span>
+                    <span className="font-semibold">{viewer.email}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-zinc-500">이용 플랜 / 기간</span>
+                    <span className="font-semibold">
+                      {selectedPlan.title} ({billingMonths === 12 ? '365일' : '30일'} 단건)
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2 pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <span className="text-zinc-500">총 결제 금액</span>
+                    <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                      {selectedPlan.price} (VAT 포함)
+                    </span>
+                  </div>
+                </div>
 
-            <div
-              className="p-3 rounded-lg border font-mono text-[11px] space-y-1 text-zinc-700 dark:text-zinc-300"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              <div>• 문의처: {SUPPORT_EMAIL}</div>
-              <div>• 계정 이메일: {viewer.email}</div>
-              <div>• 현재 요금제: {viewer.planTier}</div>
-              <div>
-                • 희망 요금제: {selectedPlan.title} ({selectedPlan.price}
-                {selectedPlan.unit})
-              </div>
-            </div>
+                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  기간제 단건 결제로 처리되며 만료 후 자동 청구되지 않습니다. 동일 플랜 재결제 시 기존 잔여 만료일에 기간이 누적 연장됩니다.
+                </p>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-              <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                  `[watchdog] ${selectedPlan.title} 플랜 업그레이드 신청`
-                )}&body=${encodeURIComponent(
-                  `계정 이메일: ${viewer.email || ''}\n현재 요금제: ${viewer.planTier}\n희망 요금제: ${selectedPlan.title} (${selectedPlan.price}${selectedPlan.unit})`
-                )}`}
-                className="btn-secondary py-2 px-3 text-xs"
-              >
-                <Mail size={13} />
-                <span>이메일 문의</span>
-              </a>
-              <button
-                type="button"
-                onClick={handleCopyRequest}
-                className="btn-primary py-2 px-4 text-xs"
-              >
-                {copied ? <CheckCircle2 size={13} /> : <Copy size={13} />}
-                <span>{copied ? '요청 정보 복사됨' : '신청 정보 복사'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedPlan(null)}
-                className="btn-secondary py-2 px-4 text-xs"
-              >
-                닫기
-              </button>
-            </div>
+                <label className="flex items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={agreedTerms}
+                    onChange={(e) => setAgreedTerms(e.target.checked)}
+                    className="mt-0.5 rounded border-zinc-400"
+                  />
+                  <span>
+                    <Link href="/terms" target="_blank" className="underline font-semibold">
+                      서비스 이용약관 및 유료 이용권 환불 규정
+                    </Link>
+                    에 동의합니다.
+                  </span>
+                </label>
+
+                {checkoutError && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/40 text-xs text-rose-700 dark:text-rose-300">
+                    ⚠️ {checkoutError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={isCheckingOut}
+                    onClick={() => setSelectedPlan(null)}
+                    className="btn-secondary py-2 px-4 text-xs disabled:opacity-50"
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isCheckingOut}
+                    onClick={handleTossPayment}
+                    className="btn-primary py-2 px-4 text-xs disabled:opacity-50"
+                  >
+                    {isCheckingOut ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin" />
+                        <span>결제창 여는 중...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard size={13} />
+                        <span>토스페이먼츠로 {selectedPlan.price} 결제</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div
+                  className="p-3.5 rounded-lg border text-xs space-y-2 leading-relaxed"
+                  style={{
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  <p style={{ color: 'var(--text-primary)' }}>
+                    하위 플랜 전환 또는 세금계산서·기업 도입 문의는 고객센터를 통해 안내해 드립니다.
+                  </p>
+                  <p className="text-zinc-600 dark:text-zinc-400">
+                    요청 정보를{' '}
+                    <a
+                      href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                        `[watchdog] ${selectedPlan.title} 플랜 전환 문의`
+                      )}&body=${encodeURIComponent(
+                        `계정 이메일: ${viewer.email || ''}\n현재 요금제: ${viewer.planTier}\n희망 요금제: ${selectedPlan.title} (${selectedPlan.price}${selectedPlan.unit})`
+                      )}`}
+                      className="font-mono font-bold underline text-emerald-600 dark:text-emerald-400"
+                    >
+                      {SUPPORT_EMAIL}
+                    </a>
+                    로 전달해 주세요.
+                  </p>
+                </div>
+
+                <div
+                  className="p-3 rounded-lg border font-mono text-[11px] space-y-1 text-zinc-700 dark:text-zinc-300"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <div>• 문의처: {SUPPORT_EMAIL}</div>
+                  <div>• 계정 이메일: {viewer.email}</div>
+                  <div>• 현재 요금제: {viewer.planTier}</div>
+                  <div>
+                    • 희망 요금제: {selectedPlan.title} ({selectedPlan.price}
+                    {selectedPlan.unit})
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                      `[watchdog] ${selectedPlan.title} 플랜 전환 문의`
+                    )}&body=${encodeURIComponent(
+                      `계정 이메일: ${viewer.email || ''}\n현재 요금제: ${viewer.planTier}\n희망 요금제: ${selectedPlan.title} (${selectedPlan.price}${selectedPlan.unit})`
+                    )}`}
+                    className="btn-secondary py-2 px-3 text-xs"
+                  >
+                    <Mail size={13} />
+                    <span>이메일 문의</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyRequest}
+                    className="btn-primary py-2 px-4 text-xs"
+                  >
+                    {copied ? <CheckCircle2 size={13} /> : <Copy size={13} />}
+                    <span>{copied ? '요청 정보 복사됨' : '신청 정보 복사'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlan(null)}
+                    className="btn-secondary py-2 px-4 text-xs"
+                  >
+                    닫기
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
 import { getPlanPolicy } from '@/lib/plan-policy';
-import { getAllPlanPolicies } from '@/lib/plan-policy-server';
+import { getAllPlanPolicies, getUserSubscriptionState } from '@/lib/plan-policy-server';
 import { PricingClient, PricingViewerContext } from '@/components/PricingClient';
 
 export const dynamic = 'force-dynamic';
@@ -41,33 +41,22 @@ export default async function PricingPage() {
     let targetCount = 0;
 
     try {
-      if (DB_TYPE === 'postgres') {
-        const [subRes, countRes] = await Promise.all([
-          pool.query<{ plan_tier: string }>(
-            'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
-            [userId]
-          ),
-          pool.query<{ count: string }>(
-            'SELECT COUNT(*)::text AS count FROM health_targets WHERE user_id = $1 AND is_active = true',
-            [userId]
-          ),
-        ]);
-        if (subRes.rows[0]?.plan_tier) {
-          planTier = subRes.rows[0].plan_tier;
-        }
-        targetCount = Number(countRes.rows[0]?.count || 0);
-      } else {
-        const subs = await queryDB<{ plan_tier: string }>(
-          'SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1',
-          [userId]
-        );
-        const counts = await queryDB<{ count: number }>(
-          'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
-          [userId, true]
-        );
-        if (subs[0]?.plan_tier) planTier = subs[0].plan_tier;
-        targetCount = Number(counts[0]?.count || 0);
-      }
+      const [subState, countVal] = await Promise.all([
+        getUserSubscriptionState(String(userId)),
+        DB_TYPE === 'postgres'
+          ? pool
+              .query<{ count: string }>(
+                'SELECT COUNT(*)::text AS count FROM health_targets WHERE user_id = $1 AND is_active = true',
+                [userId]
+              )
+              .then((r) => Number(r.rows[0]?.count || 0))
+          : queryDB<{ count: number }>(
+              'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
+              [userId, true]
+            ).then((r) => Number(r[0]?.count || 0)),
+      ]);
+      planTier = subState.planTier;
+      targetCount = countVal;
     } catch {
       // Fallback to session values
     }

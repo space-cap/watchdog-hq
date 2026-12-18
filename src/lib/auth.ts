@@ -4,6 +4,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
 import bcrypt from 'bcryptjs';
 import { queryDB } from './db';
+import { getUserSubscriptionState } from './plan-policy-server';
 
 function isConfiguredEnv(val?: string): boolean {
   if (!val) return false;
@@ -77,15 +78,12 @@ export const authOptions: NextAuthOptions = {
             throw new Error('비밀번호가 일치하지 않습니다.');
           }
 
-          // Fetch user subscription tier & status
-          const subs = await queryDB<any>(
-            'SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1',
-            [user.id]
-          );
-          if (subs && subs[0]?.status === 'suspended') {
+          // Fetch user subscription tier & status (with expiration check)
+          const subState = await getUserSubscriptionState(String(user.id));
+          if (subState.status === 'suspended') {
             throw new Error('이용이 정지된 계정입니다. 관리자에게 문의해 주세요.');
           }
-          const planTier = subs && subs[0] ? subs[0].plan_tier : 'Free';
+          const planTier = subState.planTier;
 
           return {
             id: user.id,
@@ -136,14 +134,11 @@ export const authOptions: NextAuthOptions = {
             }
           }
           if (userId) {
-            const subs = await queryDB<any>(
-              'SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1',
-              [userId]
-            );
-            if (subs && subs[0]?.status === 'suspended') {
+            const subState = await getUserSubscriptionState(String(userId));
+            if (subState.status === 'suspended') {
               return '/login?error=SuspendedAccount';
             }
-            (user as any).planTier = subs && subs[0] ? subs[0].plan_tier : 'Free';
+            (user as any).planTier = subState.planTier;
           }
           user.id = userId;
           return true;

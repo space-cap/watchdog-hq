@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
-import { getLivePlanPolicy } from '@/lib/plan-policy-server';
+import { getLivePlanPolicy, getUserSubscriptionState } from '@/lib/plan-policy-server';
 import { AccountProfile, SettingsClient } from '@/components/SettingsClient';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export default async function SettingsPage() {
   let profile: AccountProfile | null = null;
 
   if (DB_TYPE === 'postgres') {
-    const [userRes, subRes, targetCountRes] = await Promise.all([
+    const [userRes, subState, targetCountRes] = await Promise.all([
       pool.query<{
         id: string;
         email: string;
@@ -29,9 +29,7 @@ export default async function SettingsPage() {
       }>('SELECT id, email, name, password_hash, auth_provider, created_at FROM users WHERE id = $1', [
         userId,
       ]),
-      pool.query<{ plan_tier: string }>('SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1', [
-        userId,
-      ]),
+      getUserSubscriptionState(String(userId)),
       pool.query<{ count: string }>(
         'SELECT COUNT(*)::text AS count FROM health_targets WHERE user_id = $1 AND is_active = true',
         [userId]
@@ -40,8 +38,7 @@ export default async function SettingsPage() {
 
     const user = userRes.rows[0];
     if (user) {
-      const planTier = subRes.rows[0]?.plan_tier || 'Free';
-      const policy = await getLivePlanPolicy(planTier, false);
+      const policy = await getLivePlanPolicy(subState.planTier, false);
       profile = {
         id: String(user.id),
         email: user.email,
@@ -49,6 +46,7 @@ export default async function SettingsPage() {
         hasPassword: Boolean(user.password_hash),
         authProvider: user.auth_provider || (user.password_hash ? 'credentials' : 'oauth'),
         planTier: policy.planName,
+        expiresAt: subState.expiresAt,
         targetCount: Number(targetCountRes.rows[0]?.count || 0),
         maxTargets: policy.maxTargets,
         minIntervalSeconds: policy.minIntervalSeconds,
@@ -62,15 +60,14 @@ export default async function SettingsPage() {
     );
     const user = users[0];
     if (user) {
-      const subs = await queryDB<any>('SELECT plan_tier FROM subscriptions WHERE user_id = $1 LIMIT 1', [
-        userId,
+      const [subState, targets] = await Promise.all([
+        getUserSubscriptionState(String(userId)),
+        queryDB<{ count: number }>(
+          'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
+          [userId, true]
+        ),
       ]);
-      const targets = await queryDB<{ count: number }>(
-        'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
-        [userId, true]
-      );
-      const planTier = subs[0]?.plan_tier || 'Free';
-      const policy = await getLivePlanPolicy(planTier, false);
+      const policy = await getLivePlanPolicy(subState.planTier, false);
       profile = {
         id: String(user.id),
         email: user.email,
@@ -78,6 +75,7 @@ export default async function SettingsPage() {
         hasPassword: Boolean(user.password_hash),
         authProvider: user.auth_provider || (user.password_hash ? 'credentials' : 'oauth'),
         planTier: policy.planName,
+        expiresAt: subState.expiresAt,
         targetCount: Number(targets[0]?.count || 0),
         maxTargets: policy.maxTargets,
         minIntervalSeconds: policy.minIntervalSeconds,

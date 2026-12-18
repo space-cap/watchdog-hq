@@ -132,8 +132,10 @@
 
 ---
 
-## 4. 구현 전 최종 확인 사항 (1가지만 확정 후 Phase 1 착수)
-- **원화 판매가 끝자리 확정:**
-  - `Starter` (`$5` 환산 `6,710원`) → **`6,900원 / 월`**
-  - `Business` (`$20` 환산 `26,840원`) → **`27,000원 / 월`** vs **`29,000원 / 월`** 중 선호하시는 가격
-- **토스페이먼츠 테스트 키 보유 여부:** 토스페이먼츠 개발자센터(로그인 후 API 키 메뉴)에서 발급되는 `test_ck_...` / `test_sk_...` 테스트 키가 이미 있으신지, 아니면 Phase 2 완료 후 발급받아 테스트하실지 알려주시면 됩니다.
+## 5. 구현 및 검증 현황 (2026-12-18)
+
+- [x] **Phase 1 완료:** `plan_policies.monthly_price_krw` (Starter `6,900원` / Business `27,000원`), `payment_orders` 테이블, `getUserSubscriptionState` 만료 검증 통합 및 `/ops` 플랜 요금 편집 UI 반영 (Oracle PostgreSQL 스키마 적용 확인)
+- [x] **Phase 2 완료:** `@tosspayments/tosspayments-sdk` v2 설치, `src/lib/toss.ts`, `POST /api/billing/checkout`, `POST /api/billing/confirm` (금액 위변조·멱등성·트랜잭션), `GET /api/billing/history`, `/billing/success` · `/billing/fail` 구현
+- [x] **Phase 3 완료:** `/pricing` 1개월·12개월 이용권 및 토스 결제창 연동, `/settings` 만료일·결제/영수증 내역, `/terms` 환불/청약철회 규정, 랜딩·비교표·FAQ·`JsonLd`(`KRW`)·`llms*.txt` 원화 통일
+- [x] **Phase 4 부분 완료:** `.env.local` 및 Vercel Production 토스 테스트 키 등록, `TOSS_SECRET_KEY` 인증(`api.tosspayments.com/v1/payments/confirm`), ESLint · `tsc --noEmit` · `next build` (37개 라우트) 통과
+- [ ] **남은 실확인:** 배포 후 브라우저에서 `/pricing` 테스트 카드 결제 1회 완주 확인 및 상용 PG 심사 완료 후 라이브 키(`live_ck_...` / `live_sk_...`) 교체

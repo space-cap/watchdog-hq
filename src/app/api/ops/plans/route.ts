@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
+import { ensureBillingSchema } from '@/lib/billing-schema';
 import { recordAdminAuditLog, requireOpsAdmin } from '@/lib/ops-auth';
 import { PlanKey } from '@/lib/plan-policy';
 import { getAllPlanPolicies, invalidatePlanPolicyCache } from '@/lib/plan-policy-server';
@@ -47,6 +48,11 @@ export async function PATCH(request: NextRequest) {
     const allowKakaoAlert = Boolean(body?.allowKakaoAlert);
     const rawMonthlyQuota = Number(body?.monthlyKakaoQuota ?? 0);
     const monthlyKakaoQuota = allowKakaoAlert ? rawMonthlyQuota : 0;
+    const existingPolicies = await getAllPlanPolicies();
+    const before = existingPolicies[planKey];
+    const rawPriceKrw =
+      body?.monthlyPriceKrw !== undefined ? Number(body.monthlyPriceKrw) : before.monthlyPriceKrw;
+    const monthlyPriceKrw = planKey === 'Free' ? 0 : rawPriceKrw;
 
     if (
       !Number.isInteger(maxTargets) ||
@@ -60,20 +66,22 @@ export async function PATCH(request: NextRequest) {
       maxAlertChannels > 500 ||
       !Number.isInteger(monthlyKakaoQuota) ||
       monthlyKakaoQuota < 0 ||
-      monthlyKakaoQuota > 100000
+      monthlyKakaoQuota > 100000 ||
+      !Number.isInteger(monthlyPriceKrw) ||
+      monthlyPriceKrw < 0 ||
+      monthlyPriceKrw > 10000000
     ) {
       return NextResponse.json(
         {
           error: 'Bad Request',
           message:
-            '허용 범위를 확인해 주세요 (최대 타겟 1~10000, 최소 주기 5~86400초, 최대 수신처 1~500, 월 알림톡 한도 0~100000).',
+            '허용 범위를 확인해 주세요 (최대 타겟 1~10000, 최소 주기 5~86400초, 최대 수신처 1~500, 월 알림톡 한도 0~100000, 월 요금 0~10000000원).',
         },
         { status: 400 }
       );
     }
 
-    const existingPolicies = await getAllPlanPolicies();
-    const before = existingPolicies[planKey];
+    await ensureBillingSchema();
     const displayName =
       typeof body?.displayName === 'string' && body.displayName.trim()
         ? body.displayName.trim().slice(0, 64)
@@ -83,8 +91,8 @@ export async function PATCH(request: NextRequest) {
       await pool.query(
         `INSERT INTO plan_policies (
            plan_key, display_name, max_targets, min_interval_seconds,
-           max_alert_channels, allow_kakao_alert, monthly_kakao_quota, updated_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP)
+           max_alert_channels, allow_kakao_alert, monthly_kakao_quota, monthly_price_krw, updated_at
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)
          ON CONFLICT (plan_key) DO UPDATE SET
            display_name = EXCLUDED.display_name,
            max_targets = EXCLUDED.max_targets,
@@ -92,6 +100,7 @@ export async function PATCH(request: NextRequest) {
            max_alert_channels = EXCLUDED.max_alert_channels,
            allow_kakao_alert = EXCLUDED.allow_kakao_alert,
            monthly_kakao_quota = EXCLUDED.monthly_kakao_quota,
+           monthly_price_krw = EXCLUDED.monthly_price_krw,
            updated_at = CURRENT_TIMESTAMP`,
         [
           planKey,
@@ -101,14 +110,15 @@ export async function PATCH(request: NextRequest) {
           maxAlertChannels,
           allowKakaoAlert,
           monthlyKakaoQuota,
+          monthlyPriceKrw,
         ]
       );
     } else {
       await queryDB(
         `INSERT INTO plan_policies (
            plan_key, display_name, max_targets, min_interval_seconds,
-           max_alert_channels, allow_kakao_alert, monthly_kakao_quota, updated_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP)
+           max_alert_channels, allow_kakao_alert, monthly_kakao_quota, monthly_price_krw, updated_at
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)
          ON CONFLICT(plan_key) DO UPDATE SET
            display_name = excluded.display_name,
            max_targets = excluded.max_targets,
@@ -116,6 +126,7 @@ export async function PATCH(request: NextRequest) {
            max_alert_channels = excluded.max_alert_channels,
            allow_kakao_alert = excluded.allow_kakao_alert,
            monthly_kakao_quota = excluded.monthly_kakao_quota,
+           monthly_price_krw = excluded.monthly_price_krw,
            updated_at = CURRENT_TIMESTAMP`,
         [
           planKey,
@@ -125,6 +136,7 @@ export async function PATCH(request: NextRequest) {
           maxAlertChannels,
           allowKakaoAlert,
           monthlyKakaoQuota,
+          monthlyPriceKrw,
         ]
       );
     }
@@ -146,6 +158,7 @@ export async function PATCH(request: NextRequest) {
           maxAlertChannels: before.maxAlertChannels,
           allowKakaoAlert: before.allowKakaoAlert,
           monthlyKakaoQuota: before.monthlyKakaoQuota,
+          monthlyPriceKrw: before.monthlyPriceKrw,
         },
         after: {
           maxTargets: after.maxTargets,
@@ -153,6 +166,7 @@ export async function PATCH(request: NextRequest) {
           maxAlertChannels: after.maxAlertChannels,
           allowKakaoAlert: after.allowKakaoAlert,
           monthlyKakaoQuota: after.monthlyKakaoQuota,
+          monthlyPriceKrw: after.monthlyPriceKrw,
         },
       },
       ipAddress: admin.ipAddress,

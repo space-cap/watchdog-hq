@@ -1,7 +1,9 @@
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
+import { ensureBillingSchema } from '@/lib/billing-schema';
 import {
   DEFAULT_PLAN_POLICIES,
   getPlanPolicy,
+  normalizePlanKey,
   PlanKey,
   PlanPolicy,
   PlanPolicyMap,
@@ -19,7 +21,7 @@ function cloneDefaults(): PlanPolicyMap {
   };
 }
 
-function rowToRecord(row: any): PlanPolicyRecord | null {
+function rowToRecord(row: Record<string, unknown>): PlanPolicyRecord | null {
   const key = row?.plan_key as PlanKey;
   if (key !== 'Free' && key !== 'Starter' && key !== 'Business') {
     return null;
@@ -27,6 +29,11 @@ function rowToRecord(row: any): PlanPolicyRecord | null {
   const fallback = DEFAULT_PLAN_POLICIES[key];
   const minInterval = Math.max(5, Number(row.min_interval_seconds) || fallback.minIntervalSeconds);
   const allowKakao = Boolean(row.allow_kakao_alert);
+  const rawPrice = row.monthly_price_krw;
+  const monthlyPriceKrw =
+    rawPrice === undefined || rawPrice === null
+      ? fallback.monthlyPriceKrw
+      : Math.max(0, Number(rawPrice) || 0);
   return {
     planKey: key,
     displayName: String(row.display_name || fallback.displayName),
@@ -37,7 +44,13 @@ function rowToRecord(row: any): PlanPolicyRecord | null {
     maxAlertChannels: Math.max(1, Number(row.max_alert_channels) || fallback.maxAlertChannels),
     allowKakaoAlert: allowKakao,
     monthlyKakaoQuota: allowKakao ? Math.max(0, Number(row.monthly_kakao_quota ?? 0)) : 0,
-    updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
+    monthlyPriceKrw: key === 'Free' ? 0 : monthlyPriceKrw,
+    updatedAt:
+      row.updated_at instanceof Date ||
+      typeof row.updated_at === 'string' ||
+      typeof row.updated_at === 'number'
+        ? new Date(row.updated_at).toISOString()
+        : undefined,
   };
 }
 
@@ -53,18 +66,21 @@ export async function getAllPlanPolicies(): Promise<PlanPolicyMap> {
   const merged = cloneDefaults();
 
   try {
+    await ensureBillingSchema();
     const rows =
       DB_TYPE === 'postgres'
         ? (
             await pool.query(
               `SELECT plan_key, display_name, max_targets, min_interval_seconds,
-                      max_alert_channels, allow_kakao_alert, monthly_kakao_quota, updated_at
+                      max_alert_channels, allow_kakao_alert, monthly_kakao_quota,
+                      monthly_price_krw, updated_at
                FROM plan_policies`
             )
           ).rows
-        : await queryDB<any>(
+        : await queryDB<Record<string, unknown>>(
             `SELECT plan_key, display_name, max_targets, min_interval_seconds,
-                    max_alert_channels, allow_kakao_alert, monthly_kakao_quota, updated_at
+                    max_alert_channels, allow_kakao_alert, monthly_kakao_quota,
+                    monthly_price_krw, updated_at
              FROM plan_policies`
           );
 
@@ -97,20 +113,35 @@ export async function getLivePlanPolicy(
 export async function getUserSubscriptionState(userId?: string | null): Promise<{
   planTier: string;
   status: string;
+  expiresAt: string | null;
+  isExpired: boolean;
 }> {
   if (!userId) {
-    return { planTier: 'Free', status: 'active' };
+    return { planTier: 'Free', status: 'active', expiresAt: null, isExpired: false };
   }
   try {
-    const subs = await queryDB<{ plan_tier: string; status: string }>(
-      'SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1',
-      [userId]
-    );
+    const subs = await queryDB<{
+      plan_tier: string;
+      status: string;
+      expires_at?: string | Date | null;
+    }>('SELECT plan_tier, status, expires_at FROM subscriptions WHERE user_id = $1 LIMIT 1', [
+      userId,
+    ]);
+    const row = subs[0];
+    const rawTier = row?.plan_tier || 'Free';
+    const status = row?.status || 'active';
+    const expiresAtIso = row?.expires_at ? new Date(row.expires_at).toISOString() : null;
+    const isPaidTier = normalizePlanKey(rawTier) !== 'Free';
+    const isExpired =
+      isPaidTier && expiresAtIso !== null && new Date(expiresAtIso).getTime() <= Date.now();
+
     return {
-      planTier: subs[0]?.plan_tier || 'Free',
-      status: subs[0]?.status || 'active',
+      planTier: isExpired ? 'Free' : rawTier,
+      status,
+      expiresAt: expiresAtIso,
+      isExpired,
     };
   } catch {
-    return { planTier: 'Free', status: 'active' };
+    return { planTier: 'Free', status: 'active', expiresAt: null, isExpired: false };
   }
 }

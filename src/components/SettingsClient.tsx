@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
 import {
@@ -12,9 +12,25 @@ import {
   CheckCircle2,
   AlertTriangle,
   Gauge,
+  Receipt,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { formatKrw } from '@/lib/plan-policy';
+
+interface BillingOrderItem {
+  order_id: string;
+  plan_key: string;
+  duration_months: number;
+  amount: number;
+  order_name: string;
+  status: string;
+  method: string | null;
+  receipt_url: string | null;
+  fail_reason: string | null;
+  approved_at: string | null;
+  created_at: string;
+}
 
 export interface AccountProfile {
   id: string;
@@ -23,6 +39,7 @@ export interface AccountProfile {
   hasPassword: boolean;
   authProvider?: string;
   planTier: string;
+  expiresAt?: string | null;
   targetCount: number;
   maxTargets: number;
   minIntervalSeconds: number;
@@ -53,6 +70,32 @@ export function SettingsClient({ initialProfile }: SettingsClientProps) {
   const [deleteInput, setDeleteInput] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteErr, setDeleteErr] = useState<string | null>(null);
+
+  // Billing history state
+  const [billingOrders, setBillingOrders] = useState<BillingOrderItem[]>([]);
+  const [billingLoading, setBillingLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/billing/history');
+        if (res.ok) {
+          const data = await res.json();
+          if (active) {
+            setBillingOrders(Array.isArray(data.orders) ? data.orders : []);
+          }
+        }
+      } catch {
+        // Ignore fetch errors
+      } finally {
+        if (active) setBillingLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,12 +234,15 @@ export function SettingsClient({ initialProfile }: SettingsClientProps) {
                 현재 요금제 및 사용량
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                 {profile.planTier} 플랜
+                {profile.expiresAt && profile.planTier !== 'Free'
+                  ? ` (만료: ${new Date(profile.expiresAt).toLocaleDateString('ko-KR')})`
+                  : ''}
               </span>
               <Link href="/pricing" className="btn-primary py-1 px-3 text-xs">
-                요금제 비교 · 업그레이드
+                요금제 결제 · 연장
               </Link>
             </div>
           </div>
@@ -264,6 +310,84 @@ export function SettingsClient({ initialProfile }: SettingsClientProps) {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Billing History Section */}
+        <section className="instrument-card p-6 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Receipt size={17} className="text-emerald-600 dark:text-emerald-400" />
+              <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                결제 및 영수증 내역
+              </h2>
+            </div>
+            <Link href="/pricing" className="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline">
+              이용권 결제하기 →
+            </Link>
+          </div>
+
+          {billingLoading ? (
+            <div className="text-xs font-mono text-zinc-500 py-4">결제 내역을 불러오는 중...</div>
+          ) : billingOrders.length === 0 ? (
+            <div
+              className="p-4 rounded-lg border border-dashed text-xs text-zinc-500 text-center"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              아직 결제 내역이 없습니다.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {billingOrders.map((order) => (
+                <div
+                  key={order.order_id}
+                  className="p-3.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono"
+                  style={{
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          order.status === 'DONE'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                            : order.status === 'FAILED'
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                              : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400'
+                        }`}
+                      >
+                        {order.status === 'DONE' ? '결제완료' : order.status === 'FAILED' ? '실패' : order.status}
+                      </span>
+                      <span className="font-sans font-bold" style={{ color: 'var(--text-primary)' }}>
+                        {order.order_name}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-zinc-500">
+                      주문번호: {order.order_id} · {order.method || '결제대기'} ·{' '}
+                      {new Date(order.approved_at || order.created_at).toLocaleString('ko-KR')}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
+                      {formatKrw(Number(order.amount))}
+                    </span>
+                    {order.receipt_url && (
+                      <a
+                        href={order.receipt_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary py-1 px-2.5 text-[11px]"
+                      >
+                        영수증
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Profile Form */}

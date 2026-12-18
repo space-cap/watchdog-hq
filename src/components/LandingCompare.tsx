@@ -32,7 +32,7 @@ const COMPARISON_ROWS = [
   },
   {
     feature: '시작 요금 (월간)',
-    watchdog: '$0 무료 / Starter $5 / Pro $20',
+    watchdog: '0원 무료 / Starter 6,900원 / Business 27,000원',
     uptimerobot: '$0 무료 / Solo $7~',
     betterstack: '$0 무료 / Responder $29~',
     watchdogHighlight: false,

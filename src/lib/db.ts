@@ -65,6 +65,8 @@ async function initSqliteTables() {
         user_id INTEGER NOT NULL,
         plan_tier TEXT DEFAULT 'Free',
         status TEXT DEFAULT 'active',
+        expires_at DATETIME,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
       `CREATE TABLE IF NOT EXISTS health_targets (
@@ -125,6 +127,26 @@ async function initSqliteTables() {
         max_alert_channels INTEGER NOT NULL,
         allow_kakao_alert INTEGER DEFAULT 0,
         monthly_kakao_quota INTEGER DEFAULT 0,
+        monthly_price_krw INTEGER NOT NULL DEFAULT 0,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );`,
+      `CREATE TABLE IF NOT EXISTS payment_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id TEXT UNIQUE NOT NULL,
+        user_id INTEGER NOT NULL,
+        plan_key TEXT NOT NULL,
+        duration_months INTEGER NOT NULL DEFAULT 1,
+        amount INTEGER NOT NULL,
+        order_name TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'READY',
+        payment_key TEXT,
+        method TEXT,
+        receipt_url TEXT,
+        fail_reason TEXT DEFAULT '',
+        raw_response TEXT,
+        approved_at DATETIME,
+        canceled_at DATETIME,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
       `CREATE TABLE IF NOT EXISTS password_reset_tokens (
@@ -140,9 +162,9 @@ async function initSqliteTables() {
         attempt_count INTEGER NOT NULL DEFAULT 1,
         window_start DATETIME DEFAULT CURRENT_TIMESTAMP
       );`,
-      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Free', 'Free', 2, 300, 2, 0, 0);`,
-      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Starter', 'Starter Team', 10, 60, 10, 1, 50);`,
-      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota) VALUES ('Business', 'Business', 50, 30, 30, 1, 300);`,
+      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota, monthly_price_krw) VALUES ('Free', 'Free', 2, 300, 2, 0, 0, 0);`,
+      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota, monthly_price_krw) VALUES ('Starter', 'Starter Team', 10, 60, 10, 1, 50, 6900);`,
+      `INSERT OR IGNORE INTO plan_policies (plan_key, display_name, max_targets, min_interval_seconds, max_alert_channels, allow_kakao_alert, monthly_kakao_quota, monthly_price_krw) VALUES ('Business', 'Business', 50, 30, 30, 1, 300, 27000);`,
       `CREATE TABLE IF NOT EXISTS admin_audit_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         admin_user_id TEXT,
@@ -187,6 +209,23 @@ async function initSqliteTables() {
     }
     try {
       await sqliteClient.execute('ALTER TABLE health_targets ADD COLUMN is_down_alerted INTEGER DEFAULT 0;');
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute('ALTER TABLE subscriptions ADD COLUMN expires_at DATETIME;');
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute('ALTER TABLE subscriptions ADD COLUMN updated_at DATETIME;');
+    } catch {
+      // Column already exists
+    }
+    try {
+      await sqliteClient.execute('ALTER TABLE plan_policies ADD COLUMN monthly_price_krw INTEGER NOT NULL DEFAULT 0;');
+      await sqliteClient.execute("UPDATE plan_policies SET monthly_price_krw = 6900 WHERE plan_key = 'Starter' AND monthly_price_krw = 0;");
+      await sqliteClient.execute("UPDATE plan_policies SET monthly_price_krw = 27000 WHERE plan_key = 'Business' AND monthly_price_krw = 0;");
     } catch {
       // Column already exists
     }

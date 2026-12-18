@@ -11,7 +11,7 @@ import {
 import { CopyCommandButton } from '@/components/CopyCommandButton';
 import { LandingCompare } from '@/components/LandingCompare';
 import { LandingFaq } from '@/components/LandingFaq';
-import { DEFAULT_PLAN_POLICIES, PlanPolicyMap } from '@/lib/plan-policy';
+import { DEFAULT_PLAN_POLICIES, formatKrw, PlanPolicyMap } from '@/lib/plan-policy';
 
 function formatLandingInterval(seconds: number): string {
   if (seconds >= 60 && seconds % 60 === 0) {
@@ -367,7 +367,7 @@ export function LandingHero({ policies = DEFAULT_PLAN_POLICIES }: { policies?: P
             <div>
               <div className="text-xs font-mono font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">Developer</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $0 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ forever</span>
+                0원 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ 평생 무료</span>
               </div>
               <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 개인 사이트 및 사이드 프로젝트 가용성 모니터링
@@ -416,7 +416,8 @@ export function LandingHero({ policies = DEFAULT_PLAN_POLICIES }: { policies?: P
             <div>
               <div className="text-xs font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400 mb-1">Starter Team</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $5 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ month</span>
+                {formatKrw(starter.monthlyPriceKrw)}{' '}
+                <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ 월 (VAT 포함)</span>
               </div>
               <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 실제 서비스 운영 중인 스타트업 및 소규모 팀
@@ -462,7 +463,8 @@ export function LandingHero({ policies = DEFAULT_PLAN_POLICIES }: { policies?: P
             <div>
               <div className="text-xs font-mono font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">Business</div>
               <div className="text-3xl font-bold font-mono mb-4" style={{ color: 'var(--text-primary)' }}>
-                $20 <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ month</span>
+                {formatKrw(business.monthlyPriceKrw)}{' '}
+                <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">/ 월 (VAT 포함)</span>
               </div>
               <p className="text-xs mb-6 font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 중단 없는 가용성이 필수적인 프로덕션 비즈니스

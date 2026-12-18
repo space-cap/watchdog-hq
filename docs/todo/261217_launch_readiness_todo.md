@@ -19,6 +19,7 @@
 | **7** | `suspended`(계정 정지) 로그인 · API · Go Checker 차단 | P1 | **완료** | 2026-12-17 반영 (`e76eac4`) |
 | **8** | Google / GitHub OAuth 운영 도메인 콜백 · 검수 상태 확인 | P0 | **완료** | 2026-12-17 확인 (Google 프로덕션 단계 · DB 실가입 확인) |
 | **9** | 상용 런칭 사업자 정보(푸터 · 약관 · PG 심사) 실값 반영 | P1 | **진행중** | `SiteFooter` · `BUSINESS_INFO` 구조 반영 완료, Vercel 실값 입력 대기 |
+| **10** | 토스페이먼츠 기간제 단건 결제 및 원화(KRW) 전환 | P1 | **진행중** | SDK v2 · 결제 API · Oracle DB · 테스트 키 반영 완료, 테스트 결제 1회 및 라이브 키 전환 대기 |
 
 ---
 
@@ -71,3 +72,11 @@
 - [x] `src/lib/site-config.ts`(`BUSINESS_INFO`, `getFtcBusinessInfoUrl`) 및 공통 푸터 `src/components/SiteFooter.tsx` 구축, `DashboardClient.tsx`·`PublicPageShell.tsx` 통합 (`개인정보처리방침` 강조, 고객문의·책임자·호스팅사 `Vercel Inc.` 기본 표기)
 - [x] `/privacy` · `/terms` 페이지에 운영 주체 및 개인정보보호책임자 연동
 - [ ] **운영 설정:** 사업자등록 및 통신판매업 신고 완료 후 Vercel `watchdog-hq` Production 환경변수(`NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_CEO_NAME`, `NEXT_PUBLIC_BUSINESS_REG_NO`, `NEXT_PUBLIC_ECOMMERCE_REG_NO`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_PRIVACY_OFFICER_NAME`, `NEXT_PUBLIC_PRIVACY_OFFICER_CONTACT`) 등록 및 재배포
+
+### 10. 토스페이먼츠 기간제 단건 결제 및 원화(KRW) 요금제 전환 *(진행중)*
+- [x] DB 스키마(`payment_orders`, `plan_policies.monthly_price_krw`: Starter `6,900원`, Business `27,000원`) 및 `getUserSubscriptionState` 만료 검증 적용
+- [x] `@tosspayments/tosspayments-sdk` v2 연동, `/api/billing/checkout` · `/api/billing/confirm` · `/api/billing/history` 및 `/billing/success` · `/billing/fail` 구현
+- [x] `/pricing` (1개월/12개월 토스 결제), `/settings` (만료일·결제 내역·영수증), `/terms` (환불·청약철회 조항), 랜딩·비교표·FAQ·`JsonLd`(`KRW`)·`llms*.txt` 원화 통일
+- [x] `.env.local` 및 Vercel `watchdog-hq` Production에 토스 테스트 키(`NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`, `TOSS_SECURITY_KEY`) 등록 및 `confirm` API 인증 확인
+- [ ] **브라우저 테스트 결제 1회 확인:** `/pricing`에서 테스트 카드로 결제 완료 → `/billing/success` → DB `subscriptions` 등급/만료일 갱신 및 `/settings` 영수증 확인
+- [ ] **상용 전환 시:** PG 심사 완료 후 토스페이먼츠 라이브 키(`live_ck_...` / `live_sk_...`)로 교체 및 재배포

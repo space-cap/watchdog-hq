@@ -85,7 +85,33 @@ export default function TermsPage() {
 
           <section className="instrument-card p-6 space-y-2">
             <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-              제5조 (계정 해지 및 문의)
+              제5조 (유료 이용권 결제, 이용 기간 및 환불 규정)
+            </h2>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                유료 요금제(Starter, Business)는 1개월(30일) 또는 12개월(365일) 기간제 단건 결제로 제공되며,
+                이용 기간 만료 후 회원의 동의 없이 자동으로 정기 청구되지 않습니다.
+              </li>
+              <li>
+                동일한 유료 요금제의 기간을 연장 결제할 경우 기존 잔여 만료일에 결제 기간이 누적 가산되며,
+                이용 기간이 만료되면 계정은 자동으로 Free 플랜 한도로 전환됩니다.
+              </li>
+              <li>
+                <strong>청약철회 및 환불:</strong> 결제일로부터 7일 이내에 유료 기능(유료 플랜 한도 내 감시 대상
+                추가, SMS/알림톡 발송 등)을 사용하지 않은 경우 전액 환불(결제 취소)이 가능합니다.
+                이미 유료 서비스를 개시한 이후에는 관계 법령 및 이용 일수(또는 발송된 유료 알림 건수)에 따른
+                공정 기준을 적용하여 환불 여부를 안내하며, 환불 및 결제 문의는{' '}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="underline font-mono">
+                  {SUPPORT_EMAIL}
+                </a>
+                로 접수할 수 있습니다.
+              </li>
+            </ul>
+          </section>
+
+          <section className="instrument-card p-6 space-y-2">
+            <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+              제6조 (계정 해지 및 문의)
             </h2>
             <p>
               회원은 언제든지{' '}

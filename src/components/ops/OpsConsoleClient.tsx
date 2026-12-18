@@ -250,6 +250,7 @@ export function OpsConsoleClient({
           maxAlertChannels: draft.maxAlertChannels,
           allowKakaoAlert: draft.allowKakaoAlert,
           monthlyKakaoQuota: draft.allowKakaoAlert ? draft.monthlyKakaoQuota : 0,
+          monthlyPriceKrw: planKey === 'Free' ? 0 : draft.monthlyPriceKrw,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -257,7 +258,7 @@ export function OpsConsoleClient({
         throw new Error(data.message || '요금제 정책 저장 실패');
       }
       setNotice(
-        `${planKey} 플랜 정책을 저장했습니다. (타겟 ${data.plan.maxTargets}개 / 최소 ${data.plan.minIntervalSeconds}초 / 수신처 ${data.plan.maxAlertChannels}개)`
+        `${planKey} 플랜 정책을 저장했습니다. (타겟 ${data.plan.maxTargets}개 / 최소 ${data.plan.minIntervalSeconds}초 / 수신처 ${data.plan.maxAlertChannels}개 / ${Number(data.plan.monthlyPriceKrw || 0).toLocaleString('ko-KR')}원)`
       );
       loadCurrentTab();
     } catch (err) {
@@ -661,6 +662,7 @@ export function OpsConsoleClient({
                     <th className="py-3 px-4">최대 알림 수신처 (개)</th>
                     <th className="py-3 px-4">카카오 알림톡/SMS</th>
                     <th className="py-3 px-4">월 알림톡 한도 (건)</th>
+                    <th className="py-3 px-4">월 요금 (원)</th>
                     <th className="py-3 px-4 text-right">저장</th>
                   </tr>
                 </thead>
@@ -780,6 +782,30 @@ export function OpsConsoleClient({
                               }))
                             }
                             className="w-24 px-2.5 py-1.5 rounded border text-xs font-mono disabled:opacity-40"
+                            style={{
+                              backgroundColor: 'var(--bg-surface-elevated)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="number"
+                            min={0}
+                            max={10000000}
+                            step={100}
+                            disabled={planKey === 'Free'}
+                            value={planKey === 'Free' ? 0 : draft.monthlyPriceKrw ?? 0}
+                            onChange={(e) =>
+                              setPolicyDrafts((prev) => ({
+                                ...prev,
+                                [planKey]: {
+                                  ...draft,
+                                  monthlyPriceKrw: Number(e.target.value),
+                                },
+                              }))
+                            }
+                            className="w-28 px-2.5 py-1.5 rounded border text-xs font-mono disabled:opacity-40"
                             style={{
                               backgroundColor: 'var(--bg-surface-elevated)',
                               borderColor: 'var(--border-subtle)',

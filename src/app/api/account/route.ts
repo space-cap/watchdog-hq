@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import bcrypt from 'bcryptjs';
 import { authOptions } from '@/lib/auth';
 import { DB_TYPE, pool, queryDB } from '@/lib/db';
-import { getLivePlanPolicy } from '@/lib/plan-policy-server';
+import { getLivePlanPolicy, getUserSubscriptionState } from '@/lib/plan-policy-server';
 
 async function getAuthenticatedUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
@@ -21,7 +21,7 @@ export async function GET() {
 
   try {
     if (DB_TYPE === 'postgres') {
-      const [userRes, subRes, targetCountRes] = await Promise.all([
+      const [userRes, subState, targetCountRes] = await Promise.all([
         pool.query<{
           id: string;
           email: string;
@@ -31,10 +31,7 @@ export async function GET() {
           role: string;
           created_at: string;
         }>('SELECT id, email, name, password_hash, auth_provider, role, created_at FROM users WHERE id = $1', [userId]),
-        pool.query<{ plan_tier: string; status: string; updated_at: string }>(
-          'SELECT plan_tier, status, updated_at FROM subscriptions WHERE user_id = $1 LIMIT 1',
-          [userId]
-        ),
+        getUserSubscriptionState(String(userId)),
         pool.query<{ count: string }>(
           'SELECT COUNT(*)::text AS count FROM health_targets WHERE user_id = $1 AND is_active = true',
           [userId]
@@ -46,8 +43,7 @@ export async function GET() {
         return NextResponse.json({ error: 'Not Found', message: '사용자를 찾을 수 없습니다.' }, { status: 404 });
       }
 
-      const planTier = subRes.rows[0]?.plan_tier || 'Free';
-      const policy = await getLivePlanPolicy(planTier, false);
+      const policy = await getLivePlanPolicy(subState.planTier, false);
 
       return NextResponse.json({
         id: user.id,
@@ -58,7 +54,8 @@ export async function GET() {
         role: user.role || 'user',
         createdAt: user.created_at,
         planTier: policy.planName,
-        subscriptionStatus: subRes.rows[0]?.status || 'active',
+        subscriptionStatus: subState.status,
+        expiresAt: subState.expiresAt,
         targetCount: Number(targetCountRes.rows[0]?.count || 0),
         maxTargets: policy.maxTargets,
         minIntervalSeconds: policy.minIntervalSeconds,
@@ -72,15 +69,14 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Not Found', message: '사용자를 찾을 수 없습니다.' }, { status: 404 });
     }
-    const subs = await queryDB<any>('SELECT plan_tier, status FROM subscriptions WHERE user_id = $1 LIMIT 1', [
-      userId,
+    const [subState, targets] = await Promise.all([
+      getUserSubscriptionState(String(userId)),
+      queryDB<{ count: number }>(
+        'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
+        [userId, true]
+      ),
     ]);
-    const targets = await queryDB<{ count: number }>(
-      'SELECT COUNT(*) as count FROM health_targets WHERE user_id = $1 AND is_active = $2',
-      [userId, true]
-    );
-    const planTier = subs[0]?.plan_tier || 'Free';
-    const policy = await getLivePlanPolicy(planTier, false);
+    const policy = await getLivePlanPolicy(subState.planTier, false);
 
     return NextResponse.json({
       id: user.id,
@@ -91,7 +87,8 @@ export async function GET() {
       role: user.role || 'user',
       createdAt: user.created_at,
       planTier: policy.planName,
-      subscriptionStatus: subs[0]?.status || 'active',
+      subscriptionStatus: subState.status,
+      expiresAt: subState.expiresAt,
       targetCount: Number(targets[0]?.count || 0),
       maxTargets: policy.maxTargets,
       minIntervalSeconds: policy.minIntervalSeconds,
