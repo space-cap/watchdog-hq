@@ -39,18 +39,43 @@ export async function ensurePartitionForDate(date: Date = new Date()): Promise<v
 }
 
 /**
+ * 환경변수(PARTITION_MONTHS_AHEAD, PARTITION_RETENTION_MONTHS)에서 파티션 설정을 읽습니다.
+ */
+export function getPartitionConfigFromEnv(): {
+  monthsAhead: number;
+  retentionMonths: number;
+} {
+  const parsedAhead = parseInt(process.env.PARTITION_MONTHS_AHEAD || '6', 10);
+  const parsedRetention = parseInt(process.env.PARTITION_RETENTION_MONTHS || '3', 10);
+  return {
+    monthsAhead: Number.isFinite(parsedAhead) ? Math.max(1, Math.min(24, parsedAhead)) : 6,
+    retentionMonths: Number.isFinite(parsedRetention)
+      ? Math.max(1, Math.min(60, parsedRetention))
+      : 3,
+  };
+}
+
+/**
  * Creates future monthly partitions and drops partitions older than retentionMonths.
  */
 export async function syncHealthLogPartitions(
-  monthsAhead = 6,
-  retentionMonths = 3
-): Promise<{ createdOrVerified: string[]; dropped: string[] }> {
+  monthsAhead?: number,
+  retentionMonths?: number
+): Promise<{
+  createdOrVerified: string[];
+  dropped: string[];
+  monthsAhead: number;
+  retentionMonths: number;
+}> {
+  const envCfg = getPartitionConfigFromEnv();
+  const effectiveMonthsAhead = monthsAhead ?? envCfg.monthsAhead;
+  const effectiveRetentionMonths = retentionMonths ?? envCfg.retentionMonths;
   const now = new Date();
   const baseYear = now.getUTCFullYear();
   const baseMonth = now.getUTCMonth();
 
   const createdOrVerified: string[] = [];
-  for (let offset = 0; offset < monthsAhead; offset++) {
+  for (let offset = 0; offset < effectiveMonthsAhead; offset++) {
     const b = getUtcMonthBounds(baseYear, baseMonth + offset);
     await pool.query(
       `CREATE TABLE IF NOT EXISTS ${b.tableName} PARTITION OF health_logs
@@ -60,7 +85,7 @@ export async function syncHealthLogPartitions(
     createdOrVerified.push(b.tableName);
   }
 
-  const cutoffDate = new Date(Date.UTC(baseYear, baseMonth - retentionMonths, 1, 0, 0, 0));
+  const cutoffDate = new Date(Date.UTC(baseYear, baseMonth - effectiveRetentionMonths, 1, 0, 0, 0));
   const cutoffKey =
     cutoffDate.getUTCFullYear() * 100 + (cutoffDate.getUTCMonth() + 1);
 
@@ -85,5 +110,10 @@ export async function syncHealthLogPartitions(
     }
   }
 
-  return { createdOrVerified, dropped };
+  return {
+    createdOrVerified,
+    dropped,
+    monthsAhead: effectiveMonthsAhead,
+    retentionMonths: effectiveRetentionMonths,
+  };
 }

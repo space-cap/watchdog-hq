@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: 'skipped', reason: 'sqlite_mode' });
     }
 
-    const result = await syncHealthLogPartitions(6, 3);
+    const result = await syncHealthLogPartitions();
 
     await recordAdminAuditLog({
       adminUserId: admin.userId,

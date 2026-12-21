@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await syncHealthLogPartitions(6, 3);
+    const result = await syncHealthLogPartitions();
     return NextResponse.json({
       status: 'ok',
       ...result,
